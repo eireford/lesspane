@@ -17,7 +17,7 @@ Naming, build and deploy rules come from `../docs/conventions.md`.
 - `npm run seed`: sample requests for `/admin`.
 - `/admin/tests` (password from `.env`): the screenshot test. Every page at phone and desktop size; the last ten runs
   are kept in `.data/test-runs/`. Add a new page to `testPages` in `src/lib/server/screenshots/runner.ts`.
-- `npm run admin:agent -- whoami|requests|runs|test`: use `/admin` as the AI agent (`lesspane-agent@`), with a
+- `npm run admin:agent -- whoami|requests|runs|test|email`: use `/admin` as the AI agent (`lesspane-agent@`), with a
   Google ID token from your gcloud sign-in; staging by default, `--prod` for lesspane.com. Read-only plus the
   screenshot test, customers masked. Design and rules: `docs/agent-admin.md`; the rules themselves are `AGENT_RULES`
   in `src/lib/server/admin-access.ts`.

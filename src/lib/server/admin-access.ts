@@ -6,8 +6,8 @@ import type { QuoteRequest } from './store.ts';
 // Two kinds of principal:
 //   owner  a person listed in ADMIN_EMAILS, signed in with Google (or, locally, with ADMIN_PASSWORD). May do anything.
 //   agent  a Google service account listed in ADMIN_AGENTS, proving itself with a Google-signed ID token (see
-//          agent-token.ts and docs/agent-admin.md). Read-only, plus starting the screenshot test, and it sees
-//          customers' contact details masked.
+//          agent-token.ts and docs/agent-admin.md). Read-only, plus starting the screenshot test and sending a test
+//          email to the owner, and it sees customers' contact details masked.
 
 export type AdminKind = 'owner' | 'agent';
 export type Principal = { kind: AdminKind; email: string };
@@ -35,7 +35,8 @@ export function principalFor(email: string, owners: string | undefined, agents: 
 export const AGENT_RULES: readonly { method: string; path: RegExp; label: string; what: string }[] = [
 	{ method: 'GET', path: /^\/admin(\/.*)?$/, label: 'GET /admin/**', what: 'read the owner pages and /admin/api, with customers’ contact details masked' },
 	{ method: 'HEAD', path: /^\/admin(\/.*)?$/, label: 'HEAD /admin/**', what: 'the same, headers only' },
-	{ method: 'POST', path: /^\/admin\/tests\/run$/, label: 'POST /admin/tests/run', what: 'start the screenshot test' }
+	{ method: 'POST', path: /^\/admin\/tests\/run$/, label: 'POST /admin/tests/run', what: 'start the screenshot test' },
+	{ method: 'POST', path: /^\/admin\/api\/test-email$/, label: 'POST /admin/api/test-email', what: 'send a TEST email to the owner’s own address' }
 ];
 
 /** Whether an agent may make this request. Form actions (`POST /admin?/status`) never match, so bookings stay the owner's. */

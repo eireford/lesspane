@@ -11,6 +11,7 @@ Google signs, and gets a narrow, read-mostly view. This page is the design, the 
 | Read the requests (`/admin`, `/admin/api/requests`) | yes | yes, with contact details masked |
 | Read the screenshot test's runs (`/admin/tests`, `/admin/api/test-runs`) | yes | yes |
 | Start the screenshot test (`POST /admin/tests/run`) | yes | yes |
+| Send a `TEST` email to the owner's own address (`POST /admin/api/test-email`) | yes | yes |
 | See screenshots of the owner pages | yes | only from runs it started (taken with masked data) |
 | Change a request's status, mark a phone check (form actions) | yes | no: 403 |
 | Anything else under `/admin` that isn't a read | yes | no: 403 |
@@ -70,7 +71,7 @@ owner's access.
 | A token for staging used on production | Audience check, plus the configured audience must equal the request's own address. |
 | Someone else's Google account or service account | Only accounts in `ADMIN_AGENTS`, and only service accounts. |
 | A forged or altered token | Google's signature; RS256 only (`none` and HMAC refused). |
-| An agent changing bookings or emailing customers | Agent rules allow reads and the screenshot test only. |
+| An agent changing bookings or emailing customers | Agent rules allow reads, the screenshot test and a test email that can only go to `OWNER_EMAIL`. |
 | The agent seeing who customers are | Masked in the page, the JSON API and its own screenshots; owner screenshots refused. |
 | A leaked key file | There isn't one: the account has no keys. |
 
@@ -86,6 +87,7 @@ npm run admin:agent -- whoami            # staging; add --prod for lesspane.com
 npm run admin:agent -- requests
 npm run admin:agent -- test              # the screenshot test; exits 1 if a page fails
 npm run admin:agent -- runs [<run id>]
+npm run admin:agent -- email             # a TEST email to the owner; then look for its subject in the inbox
 npm run admin:agent -- get /admin/api/test-runs
 ```
 

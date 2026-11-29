@@ -5,6 +5,7 @@
 //   npm run admin:agent -- requests               the requests, contact details masked
 //   npm run admin:agent -- runs [<run id>]        the screenshot test's runs, or one run's results
 //   npm run admin:agent -- test                   start the screenshot test and follow it; exits 1 if it fails
+//   npm run admin:agent -- email                  send a TEST email to the owner's own address; exits 1 unless sent
 //   npm run admin:agent -- get /admin/<path>      any other page under /admin, as it comes
 //
 // Options: --site <origin> (default https://lesspane.net, staging), --prod (https://lesspane.com),
@@ -137,6 +138,14 @@ switch (command) {
 		process.exit(final.status === 'passed' ? 0 : 1);
 	}
 
+	case 'email': {
+		// A TEST email to the owner's own address through the real sending; then look for its subject in the inbox.
+		const res = await call('/admin/api/test-email', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+		const result = await res.json();
+		show(result);
+		process.exit(result.outcome === 'sent' ? 0 : 1);
+	}
+
 	case 'get': {
 		const path = rest[0];
 		if (!path?.startsWith('/admin')) fail('Give a path under /admin, e.g. get /admin/api/whoami');
@@ -147,5 +156,5 @@ switch (command) {
 	}
 
 	default:
-		fail(`Unknown command "${command}". Try: whoami, requests, runs, test, get /admin/<path>`);
+		fail(`Unknown command "${command}". Try: whoami, requests, runs, test, email, get /admin/<path>`);
 }

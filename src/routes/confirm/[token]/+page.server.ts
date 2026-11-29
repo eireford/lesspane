@@ -42,8 +42,8 @@ export const actions: Actions = {
 		if (!r) notFound();
 		return { answered: 'confirmed' as const };
 	},
-	decline: async ({ params }) => {
-		const r = await declineByCustomer(params.token);
+	decline: async ({ params, url }) => {
+		const r = await declineByCustomer(params.token, url.origin);
 		if (!r) notFound();
 		return { answered: 'declined' as const };
 	}

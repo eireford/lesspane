@@ -16,7 +16,7 @@ import { computeQuote, formatUsd } from '#lib/pricing.ts';
 import { parseContact, parseHomeDetails, parseJob, parseWhen, todayIso, type FieldErrors } from '#lib/validation.ts';
 import { derivedManageToken, sign, verify } from './agent-secrets';
 import { syncEvent } from './calendar';
-import { notifyAgentRequest, notifyCustomerChange, notifyOwnerOfRequest } from './email';
+import { notifyAgentRequest, notifyCustomerChange, notifyOwnerOfDecline, notifyOwnerOfRequest } from './email';
 import {
 	getRequestByConfirmToken,
 	listRequestsByIdempotencyKey,
@@ -416,14 +416,16 @@ export async function confirmByCustomer(token: string, origin: string, now = new
 }
 
 /** The customer says it wasn't them: cancelled, and marked so the owner can see it. */
-export async function declineByCustomer(token: string, now = new Date()) {
+export async function declineByCustomer(token: string, origin = '', now = new Date()) {
 	const r = await findForConfirmation(token, now);
 	if (!r) return null;
 	if (r.status !== 'awaiting_customer') return r;
 	const fields = { status: 'cancelled' as const, cancel_reason: 'declined' };
 	await updateRequest(r.id, fields);
 	console.warn(`[agents] customer declined a request from agent "${r.agent_name}" (${r.agent_client})`);
-	return { ...r, ...fields };
+	const next = { ...r, ...fields };
+	await notifyOwnerOfDecline(next, origin);
+	return next;
 }
 
 /** For the admin list: lapses stale agent requests before showing them. */
