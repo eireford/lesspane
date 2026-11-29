@@ -112,6 +112,21 @@ export async function runScreenshotTest(origin: string, by: string, access: Admi
 		running = false;
 		await saveRun(run).catch((e) => console.error('screenshot test: could not save the run', e));
 	}
+	// One structured line per run. A failed or broken run is severity ERROR, which a Cloud Monitoring alert emails to
+	// the owner (hub docs/notifications.md); failing pages are named, nothing else.
+	const failures = run.shots.filter((s) => !s.ok).map((s) => `${s.viewport} ${s.path}: ${s.problems.join('; ')}`);
+	console.log(
+		JSON.stringify({
+			severity: run.status === 'passed' ? 'INFO' : 'ERROR',
+			message: `screenshot test ${run.status}: ${run.shots.filter((s) => s.ok).length}/${run.shots.length}${run.message ? ` (${run.message})` : ''}`,
+			component: 'screenshot-test',
+			run: run.id,
+			status: run.status,
+			by: run.by,
+			version: run.version,
+			failures: failures.slice(0, 20)
+		})
+	);
 	onProgress({ type: 'done', run });
 	return run;
 }
