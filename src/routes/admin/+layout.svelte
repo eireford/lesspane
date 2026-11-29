@@ -20,7 +20,9 @@
 			<a href={t.href} aria-current={page.url.pathname === t.href ? 'page' : undefined}>{t.label}</a>
 		{/each}
 	</nav>
-	{#if data.admin}
+	{#if data.agent}
+		<p class="who muted">AI agent {data.admin}, read-only</p>
+	{:else if data.admin}
 		<form method="POST" action="/auth/logout" class="who">
 			<span class="muted">Signed in as {data.admin}</span>
 			<button class="link" type="submit">Sign out</button>

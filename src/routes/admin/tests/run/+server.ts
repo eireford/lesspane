@@ -11,7 +11,18 @@ export const POST: RequestHandler = async ({ request, url, locals }) => {
 	const refused = await canStart();
 	if (refused) return json({ error: refused }, { status: 409 });
 
-	const access: AdminAccess = locals.admin ? { email: locals.admin } : env.ADMIN_PASSWORD ? { password: env.ADMIN_PASSWORD } : null;
+	// The test's own browser signs in as whoever started it. An AI agent photographs the owner pages as itself, so
+	// with contact details masked; where the site uses a password instead of Google sign-in, it skips them.
+	const access: AdminAccess =
+		locals.adminKind === 'agent'
+			? env.GOOGLE_CLIENT_ID && locals.admin
+				? { email: locals.admin }
+				: null
+			: locals.admin
+				? { email: locals.admin }
+				: env.ADMIN_PASSWORD
+					? { password: env.ADMIN_PASSWORD }
+					: null;
 	const encoder = new TextEncoder();
 	const stream = new ReadableStream<Uint8Array>({
 		start(controller) {

@@ -1,6 +1,6 @@
 {
   "name": "lesspane",
-  "version": "0.8.3",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "imports": {
@@ -23,7 +23,8 @@
     "docker:run": "export DOCKER_CONFIG=$(mktemp -d) && docker build -t lesspane . && docker run --rm -p 8080:8080 --env-file .env -e ORIGIN=http://localhost:8080 lesspane",
     "deploy:staging": "gcloud builds submit --project lesspane --config cloudbuild.yaml",
     "icons": "node scripts/icons.mjs",
-    "smoke:agent": "node scripts/agent-smoke.mjs"
+    "smoke:agent": "node scripts/agent-smoke.mjs",
+    "admin:agent": "node scripts/admin-agent.mjs"
   },
   "dependencies": {
     "@google-cloud/firestore": "^9.4.1",

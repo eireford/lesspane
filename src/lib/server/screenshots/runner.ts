@@ -27,6 +27,7 @@ export const testPages: TestPage[] = [
 	{ path: '/agents', label: 'For AI agents' },
 	{ path: '/agents/demo', label: 'Watch an AI assistant book' },
 	{ path: '/video', label: 'Video' },
+	{ path: '/privacy', label: 'Privacy' },
 	{ path: '/llms.txt', label: 'llms.txt' },
 	{ path: '/manage/not-a-real-link', label: 'Manage link that does not exist', expect: 404 },
 	{ path: '/no-such-page', label: 'Page not found', expect: 404 },

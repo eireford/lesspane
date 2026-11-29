@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { syncEvent } from '#lib/server/calendar.ts';
+import { maskForAgent } from '#lib/server/admin-access.ts';
 import { expireAll } from '#lib/server/orders.ts';
 import { getRequest, listRequests, requestStatuses, setRequestStatus, updateRequest } from '#lib/server/store.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -7,10 +8,13 @@ import type { Actions, PageServerLoad } from './$types';
 type OwnerStatus = (typeof requestStatuses)[number];
 
 // Owner-only list of requests. Access is enforced in hooks.server.ts (HTTP Basic auth or Google sign-in).
-export const load: PageServerLoad = async ({ setHeaders }) => {
+export const load: PageServerLoad = async ({ setHeaders, locals }) => {
 	setHeaders({ 'cache-control': 'no-store' });
 	// Agent requests the customer never confirmed lapse here too, not only when someone opens their link.
-	return { requests: await expireAll(await listRequests()), statuses: requestStatuses };
+	const requests = await expireAll(await listRequests());
+	// An AI agent reads the list with customers' contact details masked, and can't change anything.
+	const agent = locals.adminKind === 'agent';
+	return { requests: agent ? requests.map(maskForAgent) : requests, statuses: requestStatuses, readOnly: agent };
 };
 
 export const actions: Actions = {
