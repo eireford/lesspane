@@ -1,10 +1,30 @@
 import * as env from '$app/env/private';
 import { googleFetch, SCOPES } from './google';
-import { agentRequestCheck, changeEmails, customerConfirmation, ownerAlert, type Email } from './messages';
+import {
+	agentRequestCheck,
+	changeEmails,
+	customerConfirmation,
+	ownerAgentDeclined,
+	ownerAgentPending,
+	ownerAlert,
+	ownerSendFailure,
+	ownerTestEmail,
+	type Email
+} from './messages';
 import { rawEmail } from './mime';
 import type { QuoteRequest } from './store';
 
 const FROM = () => env.EMAIL_FROM || 'LessPane <hello@lesspane.com>';
+
+/**
+ * Every email to the owner starts with "[LessPane]" ("[LessPane staging]" on lesspane.net), so it's easy to spot
+ * and to filter once it also reaches their personal inbox (hub docs/notifications.md).
+ */
+export const ownerPrefix = () => `[LessPane${env.APP_ENV === 'staging' ? ' staging' : ''}] `;
+const toOwner = (email: Email): Email => ({ ...email, subject: ownerPrefix() + email.subject });
+const isOwner = (email: Email) => !!env.OWNER_EMAIL && email.to.toLowerCase() === env.OWNER_EMAIL.toLowerCase();
+
+export type SendOutcome = { outcome: 'sent' | 'logged' } | { outcome: 'failed'; error: string };
 
 /**
  * Sends one email, picking the first that's configured:
@@ -12,9 +32,18 @@ const FROM = () => env.EMAIL_FROM || 'LessPane <hello@lesspane.com>';
  *                    From address (EMAIL_FROM) must be one of that user's send-as addresses.
  *   RESEND_API_KEY → Resend's HTTP API.
  *   neither        → logged, so local development works with no email account.
- * Never throws: a failed email must not lose a booking request. Failures log the email so it isn't lost.
+ * Never throws: a failed email must not lose a booking request. Failures log the email so it isn't lost, and an
+ * email to a customer that fails is reported to the owner by email (if that fails too, the log has both).
  */
-async function send(email: Email): Promise<void> {
+async function send(email: Email): Promise<SendOutcome> {
+	const result = await deliver(email);
+	if (result.outcome === 'failed' && env.OWNER_EMAIL && !isOwner(email)) {
+		await deliver(toOwner(ownerSendFailure(email, env.OWNER_EMAIL, result.error)));
+	}
+	return result;
+}
+
+async function deliver(email: Email): Promise<SendOutcome> {
 	const log = (why: string) => console.info(`[email:${why}] to=${email.to} subject="${email.subject}"\n${email.text}`);
 	try {
 		if (env.GMAIL_USER) {
@@ -22,7 +51,7 @@ async function send(email: Email): Promise<void> {
 				method: 'POST',
 				body: JSON.stringify({ raw: rawEmail({ from: FROM(), ...email }) })
 			});
-			return;
+			return { outcome: 'sent' };
 		}
 		if (env.RESEND_API_KEY) {
 			const res = await fetch('https://api.resend.com/emails', {
@@ -37,26 +66,30 @@ async function send(email: Email): Promise<void> {
 				})
 			});
 			if (!res.ok) {
-				console.error(`[email] Resend failed: ${res.status} ${await res.text()}`);
+				const error = `Resend answered ${res.status}`;
+				console.error(`[email] ${error}: ${await res.text()}`);
 				log('unsent');
+				return { outcome: 'failed', error };
 			}
-			return;
+			return { outcome: 'sent' };
 		}
 		log('dev');
+		return { outcome: 'logged' };
 	} catch (err) {
 		console.error('[email] send error', err);
 		log('unsent');
+		return { outcome: 'failed', error: err instanceof Error ? err.message.slice(0, 300) : 'unknown error' };
 	}
 }
 
 export async function notifyNewRequest(r: QuoteRequest, origin: string, manageToken: string): Promise<void> {
 	await send(customerConfirmation(r, origin, manageToken));
-	if (env.OWNER_EMAIL) await send(ownerAlert(r, origin, env.OWNER_EMAIL));
+	if (env.OWNER_EMAIL) await send(toOwner(ownerAlert(r, origin, env.OWNER_EMAIL)));
 }
 
 /**
  * Tells the customer and the owner when a booking is rescheduled or cancelled from the customer's link. The owner
- * isn't told about requests still awaiting the customer's confirmation: they never saw those.
+ * isn't told about changes to requests still awaiting the customer's confirmation.
  */
 export async function notifyCustomerChange(
 	r: QuoteRequest,
@@ -64,15 +97,37 @@ export async function notifyCustomerChange(
 	change: 'rescheduled' | 'cancelled',
 	{ tellOwner = true } = {}
 ): Promise<void> {
-	for (const email of changeEmails(r, origin, change, tellOwner ? env.OWNER_EMAIL : undefined)) await send(email);
+	for (const email of changeEmails(r, origin, change, tellOwner ? env.OWNER_EMAIL : undefined)) {
+		await send(isOwner(email) ? toOwner(email) : email);
+	}
 }
 
-/** An AI agent asked for a visit: ask the customer to confirm it. */
+/** An AI agent asked for a visit: ask the customer to confirm it, and give the owner a heads-up. */
 export async function notifyAgentRequest(r: QuoteRequest, origin: string, confirmToken: string, manageToken: string): Promise<void> {
 	await send(agentRequestCheck(r, origin, confirmToken, manageToken));
+	if (env.OWNER_EMAIL) await send(toOwner(ownerAgentPending(r, origin, env.OWNER_EMAIL)));
 }
 
 /** The customer confirmed an agent's request: now the owner hears about it, as for any new request. */
 export async function notifyOwnerOfRequest(r: QuoteRequest, origin: string): Promise<void> {
-	if (env.OWNER_EMAIL) await send(ownerAlert(r, origin, env.OWNER_EMAIL));
+	if (env.OWNER_EMAIL) await send(toOwner(ownerAlert(r, origin, env.OWNER_EMAIL)));
+}
+
+/** The customer said an agent's request wasn't theirs. */
+export async function notifyOwnerOfDecline(r: QuoteRequest, origin: string): Promise<void> {
+	if (env.OWNER_EMAIL) await send(toOwner(ownerAgentDeclined(r, origin, env.OWNER_EMAIL)));
+}
+
+/**
+ * A test email to the owner's own address, through the same sending as booking alerts (never to anyone else).
+ * Returns what happened, for /admin/api/test-email.
+ */
+export async function sendOwnerTest(origin: string, by: string) {
+	const sentAt = new Date().toISOString();
+	const id = `${sentAt.slice(0, 19).replace(/[-:T]/g, '')}-${Math.random().toString(36).slice(2, 6)}`;
+	if (!env.OWNER_EMAIL) return { id, to: null, subject: null, sent_at: sentAt, outcome: 'failed' as const, error: 'OWNER_EMAIL is not set' };
+	const email = toOwner(ownerTestEmail(id, origin, env.OWNER_EMAIL, by, sentAt));
+	const result = await deliver(email);
+	console.log(JSON.stringify({ severity: 'NOTICE', message: `test email ${id}: ${result.outcome}`, component: 'email-test', id, by, ...result }));
+	return { id, to: email.to, subject: email.subject, sent_at: sentAt, ...result };
 }

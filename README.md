@@ -186,7 +186,8 @@ script or console error. Progress streams to the page as NDJSON; the run takes a
 An AI agent (for example a coding assistant helping the owner) can read `/admin` and run the screenshot test
 without a password or key: it acts as the Google service account `lesspane-agent@lesspane.iam.gserviceaccount.com`,
 which has no roles in the project, and sends a Google-signed ID token made for this site only. Agents see
-customers' contact details masked and can't change a booking. `npm run admin:agent -- whoami` tries it.
+customers' contact details masked, can't change a booking, and can send a `TEST` email to the owner's own address
+to check the email path end to end. `npm run admin:agent -- whoami` tries it.
 Design, threat model and runbook: [`docs/agent-admin.md`](docs/agent-admin.md).
 
 ## Showcase mode
@@ -313,7 +314,7 @@ can lose a booking: failures are logged.
 
 | Feature | Setting (Cloud Run env var) | Status |
 | --- | --- | --- |
-| Owner alerts (new, rescheduled, cancelled) | `OWNER_EMAIL=eire@wedocompute.com` | set on both services |
+| Owner alerts, subject starting `[LessPane]` (`[LessPane staging]` on lesspane.net): new request; an AI agent's request waiting for the customer, and declined by them; rescheduled; cancelled; a customer email that failed to send | `OWNER_EMAIL=eire@wedocompute.com` | set on both services; Workspace routing also delivers them to eireford@gmail.com (hub `docs/notifications.md`) |
 | Send email through Gmail, from hello@lesspane.com | `GMAIL_USER=eire@wedocompute.com`, `EMAIL_FROM=LessPane <hello@lesspane.com>` | after setup below |
 | Bookings on Google Calendar (tentative until confirmed; moved on reschedule; removed on cancel) | `CALENDAR_ID` (default: primary calendar of `CALENDAR_USER`, default `GMAIL_USER`) | after setup below |
 | Google sign-in for `/admin` | `GOOGLE_CLIENT_ID`, secret `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAILS=eire@wedocompute.com`, secret `SESSION_SECRET` | `ADMIN_EMAILS` and `SESSION_SECRET` set; client after setup below |

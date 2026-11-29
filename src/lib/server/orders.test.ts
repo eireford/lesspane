@@ -28,10 +28,13 @@ vi.mock('./store', async () => {
 	};
 });
 
-const sent = { agentRequest: [] as { confirmToken: string; manageToken: string }[], owner: [] as string[], change: [] as { change: string; tellOwner: boolean }[] };
+const sent = { agentRequest: [] as { confirmToken: string; manageToken: string }[], owner: [] as string[], declined: [] as string[], change: [] as { change: string; tellOwner: boolean }[] };
 vi.mock('./email', () => ({
 	notifyAgentRequest: async (_r: QuoteRequest, _o: string, confirmToken: string, manageToken: string) => {
 		sent.agentRequest.push({ confirmToken, manageToken });
+	},
+	notifyOwnerOfDecline: async (r: QuoteRequest) => {
+		sent.declined.push(r.id);
 	},
 	notifyOwnerOfRequest: async (r: QuoteRequest) => {
 		sent.owner.push(r.id);
@@ -77,7 +80,7 @@ const refusal = async (p: Promise<unknown>) => {
 
 beforeEach(() => {
 	rows.length = 0;
-	sent.agentRequest.length = sent.owner.length = sent.change.length = 0;
+	sent.agentRequest.length = sent.owner.length = sent.declined.length = sent.change.length = 0;
 	synced.length = 0;
 });
 
@@ -178,11 +181,12 @@ describe('the customer’s answer', () => {
 		expect(sent.owner).toHaveLength(1);
 	});
 
-	it('declining cancels it without bothering the owner', async () => {
+	it('declining cancels it, and the owner hears it was declined but gets no new-request alert', async () => {
 		await orders.requestBooking(booking(), ctx);
-		const r = await orders.declineByCustomer(sent.agentRequest[0].confirmToken);
+		const r = await orders.declineByCustomer(sent.agentRequest[0].confirmToken, ctx.origin);
 		expect(r).toMatchObject({ status: 'cancelled', cancel_reason: 'declined' });
 		expect(sent.owner).toEqual([]);
+		expect(sent.declined).toEqual([r!.id]);
 	});
 
 	it('no answer in time and it lapses', async () => {

@@ -145,3 +145,76 @@ export function changeEmails(r: QuoteRequest, origin: string, change: 'reschedul
 	}
 	return emails;
 }
+
+/**
+ * The owner's heads-up that an AI agent asked for a visit. Nothing to do yet: the customer has to confirm it from
+ * their email first, and then the usual new-request alert follows.
+ */
+export function ownerAgentPending(r: QuoteRequest, origin: string, ownerEmail: string): Email {
+	return {
+		to: ownerEmail,
+		subject: `AI agent order, waiting for the customer: ${formatUsd(r.quoted_price)} on ${r.preferred_date}`,
+		text: [
+			`An AI agent (${r.agent_name || 'unnamed'}; client: ${r.agent_client || 'unknown'}) asked for a visit for this customer.`,
+			`Nothing to do yet: they have ${agents.confirmHours} hours to confirm it from their email. If they do, you'll get the usual new-request alert; if they say it wasn't them, you'll hear that too.`,
+			'',
+			contactLine(r),
+			'',
+			summary(r),
+			'',
+			`Notes (written by the agent): ${r.notes || '(none)'}`,
+			'',
+			`All requests: ${origin}/admin`
+		].join('\n')
+	};
+}
+
+/** The customer said an AI agent's request wasn't theirs. Worth knowing: it may be someone misusing an agent. */
+export function ownerAgentDeclined(r: QuoteRequest, origin: string, ownerEmail: string): Email {
+	return {
+		to: ownerEmail,
+		subject: `Declined by customer: an AI agent's order for ${r.preferred_date}`,
+		text: [
+			`The customer says they didn't ask for this visit, so it's cancelled. The agent called itself "${r.agent_name || 'unnamed'}" (client: ${r.agent_client || 'unknown'}).`,
+			'If this happens more than once from the same agent or client, it may be someone misusing it.',
+			'',
+			contactLine(r),
+			'',
+			summary(r),
+			'',
+			`All requests: ${origin}/admin`
+		].join('\n')
+	};
+}
+
+/** A test of the owner's email, from /admin/api/test-email. Only ever to the owner's own address. */
+export function ownerTestEmail(id: string, origin: string, ownerEmail: string, by: string, sentAt: string): Email {
+	return {
+		to: ownerEmail,
+		subject: `TEST ${id}: email check`,
+		text: [
+			`A test of LessPane's email, started by ${by} from ${origin}/admin.`,
+			'It went out the same way as booking alerts, to this address only. Nothing to do.',
+			'',
+			`Test ID: ${id}`,
+			`Sent: ${sentAt}`
+		].join('\n')
+	};
+}
+
+/** The owner's alert that an email to a customer couldn't be sent, with the email itself, so it can go by hand. */
+export function ownerSendFailure(failed: Email, ownerEmail: string, error: string): Email {
+	return {
+		to: ownerEmail,
+		subject: `FAILED: email to ${failed.to} not sent`,
+		text: [
+			`LessPane couldn't send this email to ${failed.to}: ${error}`,
+			'The booking itself is saved. You may want to send it by hand:',
+			'',
+			`Subject: ${failed.subject}`,
+			'',
+			// A confirm link is the customer's alone to use (an agent's request waits for them), so it's withheld.
+			failed.text.replace(/\/confirm\/[A-Za-z0-9_-]+/g, '/confirm/(withheld: only the customer can confirm)')
+		].join('\n')
+	};
+}

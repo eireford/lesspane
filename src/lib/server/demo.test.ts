@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { computeQuote } from '#lib/pricing.ts';
 import { sampleRequests } from './demo';
-import { agentRequestCheck, changeEmails, customerConfirmation, ownerAlert } from './messages';
+import {
+	agentRequestCheck,
+	changeEmails,
+	customerConfirmation,
+	ownerAgentDeclined,
+	ownerAgentPending,
+	ownerAlert,
+	ownerSendFailure,
+	ownerTestEmail
+} from './messages';
 
 describe('owner view samples', () => {
 	const now = new Date('2026-11-24T15:00:00Z');
@@ -65,5 +74,31 @@ describe('email messages', () => {
 		expect(changeEmails(r, 'https://lesspane.com', 'cancelled')).toHaveLength(1);
 		const [, owner] = changeEmails(r, 'https://lesspane.com', 'rescheduled', 'owner@example.com');
 		expect(owner.subject).toMatch(/^Rescheduled by customer: /);
+	});
+
+	it('give the owner a heads-up when an agent asks, and say when the customer declines', () => {
+		const pending = ownerAgentPending(byAgent, 'https://lesspane.com', 'owner@example.com');
+		expect(pending.subject).toMatch(/^AI agent order, waiting for the customer: \$[\d,.]+ on \d{4}-\d{2}-\d{2}$/);
+		expect(pending.subject).toContain(byAgent.preferred_date);
+		expect(pending.text).toContain('Claude, Anthropic');
+		expect(pending.text).toContain('Nothing to do yet');
+		const declined = ownerAgentDeclined(byAgent, 'https://lesspane.com', 'owner@example.com');
+		expect(declined.subject).toMatch(/^Declined by customer: an AI agent's order/);
+		expect(declined.text).toContain('says they didn');
+	});
+
+	it('report a failed customer email to the owner, without the customer’s confirm link', () => {
+		const check = agentRequestCheck(byAgent, 'https://lesspane.com', 'C'.repeat(32), 'M'.repeat(32));
+		const alert = ownerSendFailure(check, 'owner@example.com', 'Gmail said 503');
+		expect(alert).toMatchObject({ to: 'owner@example.com', subject: `FAILED: email to ${check.to} not sent` });
+		expect(alert.text).toContain('Gmail said 503');
+		expect(alert.text).not.toContain('C'.repeat(32));
+		expect(alert.text).toContain('/confirm/(withheld: only the customer can confirm)');
+	});
+
+	it('label a test email clearly, for the owner only', () => {
+		const t = ownerTestEmail('20261129-ab12', 'https://lesspane.com', 'owner@example.com', 'agent@x.iam.gserviceaccount.com', '2026-11-29T20:00:00Z');
+		expect(t).toMatchObject({ to: 'owner@example.com', subject: 'TEST 20261129-ab12: email check' });
+		expect(t.text).toContain('Nothing to do');
 	});
 });

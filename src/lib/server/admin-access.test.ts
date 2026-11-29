@@ -30,13 +30,15 @@ describe('agentMay', () => {
 		['GET', '/admin/tests/shot/run1/3'],
 		['HEAD', '/admin/api/whoami'],
 		['POST', '/admin/tests/run'],
-		['post', '/admin/tests/run']
+		['post', '/admin/tests/run'],
+		['POST', '/admin/api/test-email']
 	])('allows %s %s', (method, path) => expect(agentMay(method, path)).toBe(true));
 
 	it.each([
 		['POST', '/admin'], // the status and checked form actions (POST /admin?/status)
 		['POST', '/admin/api/requests'],
 		['POST', '/admin/tests/run/'],
+		['PUT', '/admin/api/test-email'],
 		['PUT', '/admin/tests/run'],
 		['DELETE', '/admin/api/requests'],
 		['PATCH', '/admin'],
