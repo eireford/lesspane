@@ -45,6 +45,11 @@
 			text: 'Unit tests for pricing, validation and the assistant’s tools; a headless-browser test that swipes, taps and drags through every step and books; a screenshot test, run from the owner’s admin, that photographs every page at phone and desktop size and keeps the last ten runs; and a separate eval suite that checks the assistant’s answers against the real pricing code.'
 		},
 		{
+			icon: 'user',
+			title: 'An AI agent can help run it, with no password',
+			text: 'An agent signs in to the owner pages as a Google service account with no roles and no keys, using an hour-long ID token Google signs for this site only. It can read the requests, with customers’ contact details masked, and run the screenshot test; changing a booking stays with the owner. Every agent request is logged.'
+		},
+		{
 			icon: 'send',
 			title: 'Other people’s AI assistants can order too',
 			text: 'An MCP server and an HTTP API let someone’s own assistant price and request a visit, through the same pricing and checks. The customer confirms each request from an email the agent never sees, and evals have a real model order as an agent would.'

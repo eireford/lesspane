@@ -20,6 +20,9 @@ substitutions:
   _FIRESTORE_DATABASE: staging
   _ADMIN_SECRET: lesspane-staging-admin-password
   _SESSION_SECRET: lesspane-staging-session-secret
+  # AI agents in /admin (docs/agent-admin.md): the service accounts they may act as. Their tokens' audience is
+  # worked out from _APP_ENV in the deploy step.
+  _ADMIN_AGENTS: lesspane-agent@lesspane.iam.gserviceaccount.com
   # One image name for both environments; the tag (build ID) tells builds apart.
   _IMAGE_NAME: ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/lesspane
   _IMAGE: ${_IMAGE_NAME}:${BUILD_ID}
@@ -38,30 +41,39 @@ steps:
     name: gcr.io/cloud-builders/docker
     args: ['push', '${_IMAGE}']
 
+  # Runtime identity: Firestore, Vertex AI (the chat assistant) and read access to its own secrets, nothing else.
+  # 1 GiB: room for headless Chromium during the screenshot test in /admin/tests (the default 512 MiB is not).
+  # "update" keeps any other env vars you set in the console (OWNER_EMAIL, EMAIL_FROM).
+  # GOOGLE_CLOUD_PROJECT: the chat assistant calls Gemini on Vertex AI in this project (lesspane-run has Vertex AI User).
+  # ADMIN_AGENT_AUDIENCE: the site's public address, which AI agents' ID tokens must name (docs/agent-admin.md). It
+  # follows _APP_ENV, which each trigger already sets, so production can never accept a token made for staging.
+  # The ^|^ prefix makes | the list separator, so ADMIN_AGENTS may hold several comma-separated accounts.
+  # No Resend account yet, so emails are logged. Once you have one, create the
+  # lesspane-resend-api-key secret and append: ,RESEND_API_KEY=lesspane-resend-api-key:latest
+  # Google Workspace settings (GMAIL_USER, EMAIL_FROM, CALENDAR_ID, ADMIN_EMAILS, GOOGLE_CLIENT_ID and the
+  # GOOGLE_CLIENT_SECRET secret) are set once per service and kept across deploys; see README "Google Workspace".
   - id: deploy
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
-    entrypoint: gcloud
+    entrypoint: bash
     args:
-      - run
-      - deploy
-      - ${_SERVICE}
-      - --image=${_IMAGE}
-      - --region=${_REGION}
-      # Runtime identity: Firestore, Vertex AI (the chat assistant) and read access to its own secrets, nothing else.
-      - --service-account=lesspane-run@$PROJECT_ID.iam.gserviceaccount.com
-      - --allow-unauthenticated
-      - --min-instances=0
-      - --max-instances=3
-      # 1 GiB: room for headless Chromium during the screenshot test in /admin/tests (the default 512 MiB is not).
-      - --memory=1Gi
-      # "update" keeps any other env vars you set in the console (OWNER_EMAIL, EMAIL_FROM).
-      # GOOGLE_CLOUD_PROJECT: the chat assistant calls Gemini on Vertex AI in this project (lesspane-run has Vertex AI User).
-      - --update-env-vars=STORAGE=firestore,PROTOCOL_HEADER=x-forwarded-proto,APP_ENV=${_APP_ENV},FIRESTORE_DATABASE=${_FIRESTORE_DATABASE},GOOGLE_CLOUD_PROJECT=$PROJECT_ID
-      # No Resend account yet, so emails are logged. Once you have one, create the
-      # lesspane-resend-api-key secret and append: ,RESEND_API_KEY=lesspane-resend-api-key:latest
-      # Google Workspace settings (GMAIL_USER, EMAIL_FROM, CALENDAR_ID, ADMIN_EMAILS, GOOGLE_CLIENT_ID and the
-      # GOOGLE_CLIENT_SECRET secret) are set once per service and kept across deploys; see README "Google Workspace".
-      - --update-secrets=ADMIN_PASSWORD=${_ADMIN_SECRET}:latest,SESSION_SECRET=${_SESSION_SECRET}:latest
+      - -c
+      - |
+        set -euo pipefail
+        case "${_APP_ENV}" in
+          production) origin=https://lesspane.com ;;
+          staging) origin=https://lesspane.net ;;
+          *) echo "Unknown _APP_ENV: ${_APP_ENV}" >&2; exit 1 ;;
+        esac
+        gcloud run deploy ${_SERVICE} \
+          --image=${_IMAGE} \
+          --region=${_REGION} \
+          --service-account=lesspane-run@$PROJECT_ID.iam.gserviceaccount.com \
+          --allow-unauthenticated \
+          --min-instances=0 \
+          --max-instances=3 \
+          --memory=1Gi \
+          "--update-env-vars=^|^STORAGE=firestore|PROTOCOL_HEADER=x-forwarded-proto|APP_ENV=${_APP_ENV}|FIRESTORE_DATABASE=${_FIRESTORE_DATABASE}|GOOGLE_CLOUD_PROJECT=$PROJECT_ID|ADMIN_AGENTS=${_ADMIN_AGENTS}|ADMIN_AGENT_AUDIENCE=$${origin}" \
+          --update-secrets=ADMIN_PASSWORD=${_ADMIN_SECRET}:latest,SESSION_SECRET=${_SESSION_SECRET}:latest
 
   # Release builds (tag v*) also tag the deployed image(s) with the release; the registry's cleanup policy keeps
   # v-tagged images, so staging builds can never push the running production image out.

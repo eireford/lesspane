@@ -6,8 +6,10 @@ declare global {
 	namespace App {
 		// interface Error {}
 		interface Locals {
-			/** The signed-in owner's email on /admin (Google sign-in only). */
+			/** Who is using /admin: the signed-in owner's or the agent's email (none with the password). */
 			admin?: string | null;
+			/** What they may do there (#lib/server/admin-access.ts): an owner anything, an agent read and test. */
+			adminKind?: 'owner' | 'agent';
 		}
 		// interface PageData {}
 		// interface PageState {}

@@ -30,6 +30,14 @@ export const variables = defineEnvVars({
 	GOOGLE_CLIENT_SECRET: { description: 'OAuth client secret for /admin Google sign-in.', schema: optional },
 	SESSION_SECRET: { description: 'Signs the /admin session cookie.', schema: optional },
 	ADMIN_EMAILS: { description: 'Comma-separated addresses allowed into /admin.', schema: optional },
+	ADMIN_AGENTS: {
+		description: 'Comma-separated Google service accounts that AI agents may act as in /admin, read-only (docs/agent-admin.md). Empty: agent access is off.',
+		schema: optional
+	},
+	ADMIN_AGENT_AUDIENCE: {
+		description: "This site's origin (https://lesspane.com), which agents' ID tokens must name as their audience. Empty: agent access is off.",
+		schema: optional
+	},
 	CHROME_PATH: {
 		description: 'Chromium for the screenshot test in /admin/tests; the container sets /usr/bin/chromium. Unset: the usual install paths are tried.',
 		schema: optional

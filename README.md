@@ -175,10 +175,19 @@ script or console error. Progress streams to the page as NDJSON; the run takes a
 
 - **Storage:** Firestore on Cloud Run (`test_runs`, plus one `test_shots` document per screenshot, each under the
   1 MiB limit), `.data/test-runs/` locally. Starting a run deletes all but the newest nine, so at most ten are kept.
-- **Signing the browser in:** with Google sign-in, the browser gets the owner's own session cookie for this site;
-  with the password, it answers the Basic auth challenge for `/admin` only (never for the font server).
+- **Signing the browser in:** with Google sign-in, the browser gets the session of whoever started the run for this
+  site (an AI agent's run photographs the owner pages masked); with the password, it answers the Basic auth
+  challenge for `/admin` only (never for the font server), and an agent's run skips the owner pages.
 - **Chromium:** the container installs Debian's `chromium` (`Dockerfile`, `CHROME_PATH`), and Cloud Run has 1 GiB
   of memory for it (`cloudbuild.yaml`). Locally, any installed Chromium or Chrome.
+
+## AI agents in the owner pages
+
+An AI agent (for example a coding assistant helping the owner) can read `/admin` and run the screenshot test
+without a password or key: it acts as the Google service account `lesspane-agent@lesspane.iam.gserviceaccount.com`,
+which has no roles in the project, and sends a Google-signed ID token made for this site only. Agents see
+customers' contact details masked and can't change a booking. `npm run admin:agent -- whoami` tries it.
+Design, threat model and runbook: [`docs/agent-admin.md`](docs/agent-admin.md).
 
 ## Showcase mode
 

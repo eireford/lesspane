@@ -13,10 +13,15 @@
 
 <h1>Requests</h1>
 <p class="muted">{data.requests.length} most recent, newest first.</p>
+{#if data.readOnly}
+	<p class="card muted">You're reading as an AI agent: customers' contact details are masked, and only the owner can change a request.</p>
+{/if}
 
 {#each data.requests as r (r.id)}
 	<RequestCard {r}>
-		{#if r.status === 'awaiting_customer'}
+		{#if data.readOnly}
+			<span class="muted">Status: {r.status}</span>
+		{:else if r.status === 'awaiting_customer'}
 			<span class="muted">Nothing to do until the customer confirms.</span>
 		{:else}
 			<form method="POST" action="?/status" use:enhance class="status-form">
