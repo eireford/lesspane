@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { assistant, business } from '#lib/config.ts';
 import { AssistantError, answer, type ChatMessage } from '#lib/server/assistant/chat.ts';
+import { logChatLead } from '#lib/server/assistant/leads.ts';
 import { chatLimits as limits, clientIp } from '#lib/server/assistant/limits.ts';
 import type { RequestHandler } from './$types';
 
@@ -51,6 +52,8 @@ export const POST: RequestHandler = async ({ request, url, getClientAddress }) =
 	}
 	const messages = parseMessages(body);
 	if (typeof messages === 'string') return error(400, messages);
+	// Interest in the builder (not bookings) goes in the daily digest (hub docs/notifications.md).
+	logChatLead(messages[messages.length - 1].text);
 
 	try {
 		const reply = await answer(messages, { origin: url.origin, allowModelCall: () => limits.allowModelCall() });
