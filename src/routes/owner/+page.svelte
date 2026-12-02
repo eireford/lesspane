@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import Icon, { type IconName } from '#lib/components/Icon.svelte';
 	import RequestCard from '#lib/components/RequestCard.svelte';
 	import { eventBody } from '#lib/calendar-event.ts';
@@ -55,10 +56,7 @@
 	const hours = { morning: '8–12', afternoon: '12–5' } as const;
 </script>
 
-<svelte:head>
-	<title>The owner's side · LessPane demo</title>
-	<meta name="robots" content="noindex" />
-</svelte:head>
+<Seo path="/owner" title="The owner's side · LessPane demo" description="What the business owner sees in this demo: every request in one place, with sample data, calendar sync and a phone check for orders made by AI agents." noindex />
 
 <section class="intro">
 	<p class="step">Demo · the owner's side</p>

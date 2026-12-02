@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import Icon, { type IconName } from '#lib/components/Icon.svelte';
@@ -153,11 +154,11 @@
 	});
 </script>
 
-<svelte:head>
-	<title>LessPane · A few quick questions</title>
-</svelte:head>
+<Seo path="/quote" title="Window cleaning quote in a minute · LessPane" description="Answer a few quick questions about your house (floors, sides and windows) and see your window cleaning price at once, from the same pricing the booking uses." />
 
 <SketchDefs />
+
+<h1 class="visually-hidden">Window cleaning quote</h1>
 
 <Journey stage={step.kind === 'summary' ? 1 : 0} />
 

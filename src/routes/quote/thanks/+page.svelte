@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { business, timeWindowLabels } from '#lib/config.ts';
 	import { formatUsd } from '#lib/pricing.ts';
@@ -14,9 +15,7 @@
 		});
 </script>
 
-<svelte:head>
-	<title>Request sent · LessPane</title>
-</svelte:head>
+<Seo path="/quote/thanks" title="Request sent · LessPane" description="Your window cleaning request is in. Check your email for the details and a private link to change or cancel it." noindex />
 
 <section class="card stack">
 	<p class="check" aria-hidden="true">✓</p>

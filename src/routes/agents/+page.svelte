@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { PageData } from './$types';
 
@@ -7,9 +8,8 @@
 	const g = $derived(data.guide);
 </script>
 
+<Seo path="/agents" title="Ordering by AI agent · LessPane" description="How an AI assistant can price and book a LessPane window cleaning for its person: MCP, an HTTP API or the website." type="article" />
 <svelte:head>
-	<title>Ordering by AI agent · LessPane</title>
-	<meta name="description" content="How an AI assistant can price and book a LessPane window cleaning for its person: MCP, an HTTP API or the website." />
 	<link rel="alternate" type="text/markdown" href="/llms.txt" />
 </svelte:head>
 

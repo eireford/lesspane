@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import Icon, { type IconName } from '#lib/components/Icon.svelte';
 	import { assistant, business } from '#lib/config.ts';
 
@@ -57,10 +58,7 @@
 	];
 </script>
 
-<svelte:head>
-	<title>How it's built · LessPane demo</title>
-	<meta name="description" content="How LessPane works: instant quotes, booking without accounts, an AI assistant that prices through tested code, and a staging-first release pipeline on Google Cloud." />
-</svelte:head>
+<Seo path="/built" title="How it's built · LessPane demo" description="How LessPane works: instant quotes, booking without accounts, an AI assistant that prices through tested code, and a staging-first release pipeline on Google Cloud." type="article" />
 
 <section class="intro">
 	<p class="step">Demo · how it's built</p>

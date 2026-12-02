@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import { agents } from '#lib/config.ts';
 	import { makers as makersFor } from '#lib/agent-demo.ts';
 	import Icon, { type IconName } from '#lib/components/Icon.svelte';
@@ -33,10 +34,7 @@
 	];
 </script>
 
-<svelte:head>
-	<title>Watch an AI assistant book a cleaning · LessPane</title>
-	<meta name="description" content="Watch an AI assistant find LessPane and order a window cleaning, live: discovery, MCP and HTTP, Claude, ChatGPT, Gemini, Copilot and Le Chat." />
-</svelte:head>
+<Seo path="/agents/demo" title="Watch an AI assistant book a cleaning · LessPane" description="Watch an AI assistant find LessPane and order a window cleaning, live: discovery, MCP and HTTP, Claude, ChatGPT, Gemini, Copilot and Le Chat." type="article" />
 
 <div class="wide">
 <section class="intro">
