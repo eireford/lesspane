@@ -41,8 +41,10 @@
 	<h2>The chat</h2>
 	<p>
 		The conversation is kept in your browser until you close the tab, and each message is sent to Google's Gemini
-		model on Google Cloud to write the answer. It isn't saved on the server. If the chat books a visit for you,
-		the booking is saved as above.
+		model on Google Cloud to write the answer. It isn't saved on the server, with one exception: a question about
+		who built {business.name} or getting an app like it (not a booking question) is written to the site's log,
+		alone and cut to one line, so the builder can follow up. The answer never is, and the log is kept for about
+		30 days. If the chat books a visit for you, the booking is saved as above.
 	</p>
 
 	<h2>Server logs and cookies</h2>
