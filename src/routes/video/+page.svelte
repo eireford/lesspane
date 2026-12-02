@@ -1,18 +1,18 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 
 	// lesspane.com/video: the 37-second pitch for a would-be owner, made to be opened from a text on a phone.
 	// Silent, so it can start muted; the captions carry it.
 </script>
 
+<Seo path="/video" title="LessPane · A window-cleaning business that books itself" description="A 37-second look at LessPane: instant window-cleaning quotes and bookings for Maryland’s Eastern Shore." type="video.other" image="https://lesspane.com/video/poster.png" />
 <svelte:head>
-	<title>LessPane · A window-cleaning business that books itself</title>
-	<meta name="description" content="A 37-second look at LessPane: instant window-cleaning quotes and bookings for Maryland’s Eastern Shore." />
-	<meta property="og:title" content="LessPane · A window-cleaning business that books itself" />
-	<meta property="og:image" content="https://lesspane.com/video/poster.png" />
 	<meta property="og:video" content="https://lesspane.com/video/lesspane-for-owners.mp4" />
 	<meta property="og:video:type" content="video/mp4" />
 </svelte:head>
+
+<h1 class="visually-hidden">LessPane in 37 seconds: a window-cleaning business that books itself</h1>
 
 <section class="player">
 	<!-- svelte-ignore a11y_media_has_caption: the video is silent; its captions are drawn in the picture -->

@@ -102,5 +102,27 @@ export function structuredData(origin: string) {
 	};
 }
 
+/**
+ * While LessPane is a showcase, it says who built the app: a WebApplication credited to Eire Ford and We Do Compute,
+ * next to the business markup that the AI-agent demo reads. Null once showcase mode is off (a real business).
+ */
+export function appCredit(origin: string) {
+	const s = business.showcase;
+	if (!s.enabled) return null;
+	return {
+		'@context': 'https://schema.org',
+		'@type': 'WebApplication',
+		name: business.name,
+		url: origin,
+		applicationCategory: 'BusinessApplication',
+		operatingSystem: 'Web',
+		description:
+			'An instant-quote and booking app built for a window-cleaning business, with ordering by AI assistant. This site is a working demo: bookings are not real.',
+		creator: { '@type': 'Person', '@id': 'https://eireford.com/#person', name: s.builtBy, url: s.builtByUrl },
+		publisher: { '@type': 'ProfessionalService', '@id': `${s.practice.url}/#business`, name: s.practice.name, url: s.practice.url },
+		isAccessibleForFree: true
+	};
+}
+
 /** JSON-LD inside a <script>: `<` escaped, so nothing in it can close the tag. */
 export const jsonLd = (data: object) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;

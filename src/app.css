@@ -309,3 +309,13 @@ legend {
 	display: grid;
 	gap: 10px;
 }
+
+/* Read by screen readers and search engines, not shown: e.g. the one heading on /quote, whose steps speak visually. */
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}

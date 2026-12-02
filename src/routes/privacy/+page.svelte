@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import { business } from '#lib/config.ts';
 
 	// What LessPane collects. Keep it true to the code: the booking form and store (src/lib/server/store.ts), email
@@ -7,10 +8,11 @@
 	const showcase = business.showcase;
 </script>
 
-<svelte:head>
-	<title>Privacy · {business.name}{showcase.enabled ? ' demo' : ''}</title>
-	<meta name="description" content="What {business.name} collects when you get a quote, book a visit or use the chat, and where it goes." />
-</svelte:head>
+<Seo
+	path="/privacy"
+	title={`Privacy · ${business.name}${showcase.enabled ? ' demo' : ''}`}
+	description={`What ${business.name} collects when you get a quote, book a visit or use the chat, where it goes and how long it is kept.`}
+/>
 
 <section class="privacy">
 	<p class="step">Privacy</p>

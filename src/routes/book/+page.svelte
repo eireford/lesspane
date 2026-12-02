@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
 	import LayoutSketch from '#lib/components/LayoutSketch.svelte';
@@ -51,9 +52,7 @@
 	}
 </script>
 
-<svelte:head>
-	<title>LessPane · Pick a time</title>
-</svelte:head>
+<Seo path="/book" title="Pick a time · LessPane" description="Choose a day and time for your window cleaning and send the request. Only an email is needed, and a private link lets you change or cancel it." />
 
 <SketchDefs />
 
