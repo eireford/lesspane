@@ -4,6 +4,8 @@
 	--ink-soft: #6b675d;
 	--sky: #ffffff; /* page background */
 	--paper: #ffffff;
+	/* The sticky site header's height (+layout.svelte: a 60px bar and a 1px rule, below any notch). */
+	--header-h: calc(61px + env(safe-area-inset-top));
 	--line: #d9d3c4;
 	--brand: #2f8f6a; /* leaf green */
 	--brand-ink: #ffffff;

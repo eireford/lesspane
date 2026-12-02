@@ -290,9 +290,11 @@
 <style>
 	/* ---------- Price bar ---------- */
 
+	/* Sticks just under the site header. Its ::before fills the gap above it with paper, so the drawing scrolling
+	   underneath can't show through between the header and the bar (or under the header on notched phones). */
 	.price-bar {
 		position: sticky;
-		top: 68px;
+		top: calc(var(--header-h) + 8px);
 		z-index: 5;
 		display: flex;
 		align-items: center;
@@ -301,8 +303,18 @@
 		padding: 8px 8px 8px 16px;
 		border: 2px solid var(--ink);
 		border-radius: var(--sketchy);
-		background: rgb(255 255 255 / 0.96);
+		background: var(--paper);
 		box-shadow: var(--shadow);
+	}
+
+	.price-bar::before {
+		content: '';
+		position: absolute;
+		left: -4px;
+		right: -4px;
+		bottom: 100%;
+		height: 12px;
+		background: var(--paper);
 	}
 
 	.label-stack {

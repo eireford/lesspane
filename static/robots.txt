@@ -5,3 +5,5 @@ Disallow: /manage/
 Disallow: /confirm/
 Disallow: /api/
 Disallow: /mcp
+
+Sitemap: https://lesspane.com/sitemap.xml

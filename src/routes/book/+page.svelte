@@ -314,8 +314,9 @@
 		outline: none;
 	}
 
+	/* The ZIP column is wide enough for its whole placeholder, "ZIP (optional)"; the street takes the rest. */
 	.row.addr {
-		grid-template-columns: 2fr 1fr;
+		grid-template-columns: minmax(0, 1fr) minmax(9.5rem, 11rem);
 	}
 
 	.send {

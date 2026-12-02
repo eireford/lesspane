@@ -330,7 +330,8 @@ Workspace user, through the IAM Credentials API. No key files exist.
    gcloud iam service-accounts add-iam-policy-binding lesspane-run@lesspane.iam.gserviceaccount.com --project lesspane --member=serviceAccount:lesspane-run@lesspane.iam.gserviceaccount.com --role=roles/iam.serviceAccountTokenCreator
    ```
 2. **Domain-wide delegation** (admin.google.com → Security → Access and data control → API controls → Manage
-   domain-wide delegation → Add new): client ID `101238317875828045942`, scopes
+   domain-wide delegation → Add new): the service account's client ID (`gcloud iam service-accounts describe
+   lesspane-run@lesspane.iam.gserviceaccount.com --format='value(oauth2ClientId)'`), scopes
    `https://www.googleapis.com/auth/gmail.send,https://www.googleapis.com/auth/calendar.events`.
 3. **lesspane.com mail in Workspace** (admin.google.com → Account → Domains → Manage domains → Add a domain →
    lesspane.com as a **secondary domain**, verify it with the TXT record it shows). Then Directory → Users →
