@@ -54,7 +54,7 @@ describe('verifyAgentToken', () => {
 		['a token from the future', token({ iat: now() + 900, exp: now() + 1800 }), {}, 'token not valid yet'],
 		['an unverified email', token({ email_verified: false }), {}, 'token has no verified email (use --include-email)'],
 		['no email at all', token({ email: undefined }), {}, 'token has no verified email (use --include-email)'],
-		['a person’s account', token({ email: 'eireford@gmail.com' }), { agents: 'eireford@gmail.com' }, 'only service accounts can be agents'],
+		['a person’s account', token({ email: 'someone@example.com' }), { agents: 'someone@example.com' }, 'only service accounts can be agents'],
 		['an unlisted service account', token({ email: 'other-bot@lesspane.iam.gserviceaccount.com' }), {}, 'service account is not an agent here'],
 		['the wrong key', token({}, { signWith: otherKey }), {}, 'bad signature'],
 		['an unknown key ID', token({}, { header: { alg: 'RS256', kid: 'nope' } }), {}, 'unknown signing key'],

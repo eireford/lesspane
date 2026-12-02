@@ -59,6 +59,24 @@
 		field?.focus();
 	}
 
+	// The launcher steps aside while someone reads down a page and comes back when they scroll up, reach the top or
+	// the end, or tab to it: a fixed button can't help covering words on a long page (the code samples on
+	// /agents/demo, the estimate on /quote). The footer keeps room for it at the very end.
+	let tucked = $state(false);
+	$effect(() => {
+		let last = window.scrollY;
+		const onScroll = () => {
+			const y = window.scrollY;
+			const atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 24;
+			if (y < 80 || atEnd) tucked = false;
+			else if (y > last + 4) tucked = true;
+			else if (y < last - 4) tucked = false;
+			last = y;
+		};
+		window.addEventListener('scroll', onScroll, { passive: true });
+		return () => window.removeEventListener('scroll', onScroll);
+	});
+
 	$effect(() => {
 		const handler = (e: Event) => show((e as CustomEvent<{ prompt?: string }>).detail?.prompt);
 		window.addEventListener(OPEN_CHAT_EVENT, handler);
@@ -190,7 +208,7 @@
 		</form>
 	</div>
 {:else}
-	<button type="button" class="launcher" onclick={() => show()} aria-label="Chat with LessPane">
+	<button type="button" class="launcher" class:tucked onclick={() => show()} aria-label="Chat with LessPane">
 		<Icon name="chat" size={22} /> <span>Ask us</span>
 	</button>
 {/if}
@@ -214,6 +232,28 @@
 		font-family: var(--hand);
 		font-size: 1.2rem;
 		cursor: pointer;
+		transition:
+			transform 0.2s ease,
+			opacity 0.2s ease;
+	}
+
+	.launcher.tucked {
+		transform: translateY(calc(100% + 32px));
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	/* Tabbing to it always brings it back. */
+	.launcher.tucked:focus-visible {
+		transform: none;
+		opacity: 1;
+		pointer-events: auto;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.launcher {
+			transition: none;
+		}
 	}
 
 	/* On phones the labelled button covered prices and controls (the estimate, the time slider) as people
