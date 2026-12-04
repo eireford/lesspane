@@ -292,7 +292,7 @@ are the real cost. Two guards are in place:
 - **Image cleanup**: Artifact Registry keeps the 10 newest images per service and deletes others after 30 days
   (`infra/artifact-cleanup.json`; reapply with `gcloud artifacts repositories set-cleanup-policies lesspane
   --location us-west1 --project lesspane --policy=infra/artifact-cleanup.json --no-dry-run`).
-- **Budget alert**: "LessPane monthly", $10 on the `primary` billing account, filtered to this project. It emails
+- **Budget alert**: "LessPane monthly", $10 on the "Personal Eire Ford" billing account (moved from the closed `primary` account 2026-12-04), filtered to this project. It emails
   the billing account's admins at 50%, 90% and 100% of actual spend and when the forecast passes 100%.
 
 ### Domains
