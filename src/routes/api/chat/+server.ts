@@ -3,6 +3,7 @@ import { assistant, business } from '#lib/config.ts';
 import { AssistantError, answer, type ChatMessage } from '#lib/server/assistant/chat.ts';
 import { logChatLead } from '#lib/server/assistant/leads.ts';
 import { chatLimits as limits, clientIp } from '#lib/server/assistant/limits.ts';
+import { limitReached } from '#lib/server/alerts.ts';
 import type { RequestHandler } from './$types';
 
 // POST /api/chat {messages: [{role: "user" | "model", text}]} → 200 {reply} | 4xx/5xx {error}.
@@ -38,6 +39,7 @@ function parseMessages(body: unknown): ChatMessage[] | string {
 export const POST: RequestHandler = async ({ request, url, getClientAddress }) => {
 	// Every request counts, valid or not.
 	if (!limits.allowRequest(clientIp(request, getClientAddress))) {
+		await limitReached('chat-per-minute');
 		return error(429, 'Too many messages at once. Please wait a minute and try again.', { 'Retry-After': '60' });
 	}
 	// Only this site's own pages may use the assistant (it can save bookings).
@@ -60,6 +62,7 @@ export const POST: RequestHandler = async ({ request, url, getClientAddress }) =
 		return json({ reply }, { headers: { 'cache-control': 'no-store' } });
 	} catch (e) {
 		if (!(e instanceof AssistantError)) throw e;
+		if (e.reason === 'daily_limit') await limitReached('chat-daily');
 		return error(
 			503,
 			e.reason === 'daily_limit'

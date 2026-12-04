@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import { agents, pricing, business } from '#lib/config.ts';
 import { PACKAGES } from '#lib/layout.ts';
 import { ChatLimits, clientIp } from './assistant/limits';
+import { limitReached } from './alerts.ts';
 import {
 	OrderError,
 	businessInfo,
@@ -192,11 +193,13 @@ export const allowAgentRequest = (request: Request, getClientAddress: () => stri
 /** An OrderError as the JSON body agents get: `{error: {code, message, ...details}}`. */
 export const errorBody = (e: OrderError) => ({ error: { code: e.code, message: e.message, ...e.details } });
 
-export const tooMany = () =>
-	json(
+export const tooMany = async () => {
+	await limitReached('agents-per-minute');
+	return json(
 		{ error: { code: 'rate_limited', message: 'Too many requests. Wait a minute and try again.' } },
 		{ status: 429, headers: { 'Retry-After': '60' } }
 	);
+};
 
 /** The instructions an MCP client shows its model when it connects. */
 export const agentInstructions = () =>

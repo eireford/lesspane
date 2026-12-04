@@ -125,6 +125,35 @@ export const assistant = {
 	dailyModelCalls: 500
 };
 
+// ---------- Operations assistant demo ----------
+
+/**
+ * The back-office assistant demo at /owner/assistant (`src/lib/server/ops/`): Claude runs a made-up copy of the
+ * business in a sandbox. Same setup and caps as wedocompute.com's (Eire's choice, 2026-12-03). The customers, money
+ * and messages are made up; prices come from `pricing` and the rules from `policies`.
+ */
+export const opsDemo = {
+	/** Claude model; CLAUDE_MODEL overrides it. */
+	model: 'claude-opus-5-5',
+	effort: 'medium' as 'low' | 'medium' | 'high',
+	/** Most model calls, output tokens per call, and seconds in one assistant run. */
+	maxSteps: 16,
+	maxTokens: 8000,
+	runSeconds: 150,
+	/** Per visitor IP per UTC day, and for the whole site. */
+	runsPerVisitor: 20,
+	recordsPerVisitor: 100,
+	runsPerDay: 200,
+	/** Dashboard requests per visitor IP per minute (per instance). */
+	requestsPerMinute: 60,
+	/** A sandbox is deleted this long after its last change (Firestore TTL). */
+	sandboxHours: 24,
+	/** Visits the crew can do in each time window on one day. ASSUMED for the demo. */
+	visitsPerWindow: 1,
+	/** Days after the visit before an unpaid invoice counts as overdue. ASSUMED for the demo. */
+	paymentDays: 7
+};
+
 // ---------- Outside AI agents ----------
 
 /**

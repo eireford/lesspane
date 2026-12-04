@@ -7,6 +7,7 @@ import {
 	ownerAgentDeclined,
 	ownerAgentPending,
 	ownerAlert,
+	ownerLimitReached,
 	ownerSendFailure,
 	ownerTestEmail,
 	type Email
@@ -131,3 +132,9 @@ export async function sendOwnerTest(origin: string, by: string) {
 	console.log(JSON.stringify({ severity: 'NOTICE', message: `test email ${id}: ${result.outcome}`, component: 'email-test', id, by, ...result }));
 	return { id, to: email.to, subject: email.subject, sent_at: sentAt, ...result };
 }
+
+/** A usage limit was reached for the first time today (alerts.ts): tell the owner. */
+export async function notifyOwnerOfLimit(limit: { name: string; limit: string; setting: string }, detail: string, when: Date): Promise<void> {
+	if (env.OWNER_EMAIL) await deliver(toOwner(ownerLimitReached(limit, detail, env.OWNER_EMAIL, when)));
+}
+
