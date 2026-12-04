@@ -38,6 +38,11 @@ export const variables = defineEnvVars({
 		description: "This site's origin (https://lesspane.com), which agents' ID tokens must name as their audience. Empty: agent access is off.",
 		schema: optional
 	},
+	ANTHROPIC_API_KEY: {
+		description: 'Claude API key for the operations assistant demo (/owner/assistant); Secret Manager on Cloud Run. Empty: the demo can\'t run the assistant.',
+		schema: optional
+	},
+	CLAUDE_MODEL: { description: 'Claude model for the operations assistant demo; default in src/lib/config.ts (opsDemo).', schema: optional },
 	CHROME_PATH: {
 		description: 'Chromium for the screenshot test in /admin/tests; the container sets /usr/bin/chromium. Unset: the usual install paths are tried.',
 		schema: optional

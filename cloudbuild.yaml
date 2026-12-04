@@ -50,6 +50,7 @@ steps:
   # The ^|^ prefix makes | the list separator, so ADMIN_AGENTS may hold several comma-separated accounts.
   # No Resend account yet, so emails are logged. Once you have one, create the
   # lesspane-resend-api-key secret and append: ,RESEND_API_KEY=lesspane-resend-api-key:latest
+  # ANTHROPIC_API_KEY: Claude for the back-office assistant demo (/owner/assistant, docs/operations-demo.md).
   # Google Workspace settings (GMAIL_USER, EMAIL_FROM, CALENDAR_ID, ADMIN_EMAILS, GOOGLE_CLIENT_ID and the
   # GOOGLE_CLIENT_SECRET secret) are set once per service and kept across deploys; see README "Google Workspace".
   - id: deploy
@@ -73,7 +74,7 @@ steps:
           --max-instances=3 \
           --memory=1Gi \
           "--update-env-vars=^|^STORAGE=firestore|PROTOCOL_HEADER=x-forwarded-proto|APP_ENV=${_APP_ENV}|FIRESTORE_DATABASE=${_FIRESTORE_DATABASE}|GOOGLE_CLOUD_PROJECT=$PROJECT_ID|ADMIN_AGENTS=${_ADMIN_AGENTS}|ADMIN_AGENT_AUDIENCE=$${origin}" \
-          --update-secrets=ADMIN_PASSWORD=${_ADMIN_SECRET}:latest,SESSION_SECRET=${_SESSION_SECRET}:latest
+          --update-secrets=ADMIN_PASSWORD=${_ADMIN_SECRET}:latest,SESSION_SECRET=${_SESSION_SECRET}:latest,ANTHROPIC_API_KEY=lesspane-anthropic-api-key:latest
 
   # Release builds (tag v*) also tag the deployed image(s) with the release; the registry's cleanup policy keeps
   # v-tagged images, so staging builds can never push the running production image out.

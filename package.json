@@ -1,6 +1,6 @@
 {
   "name": "lesspane",
-  "version": "0.10.5",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
   "imports": {
@@ -24,12 +24,15 @@
     "deploy:staging": "gcloud builds submit --project lesspane --config cloudbuild.yaml",
     "icons": "node scripts/icons.mjs",
     "smoke:agent": "node scripts/agent-smoke.mjs",
-    "admin:agent": "node scripts/admin-agent.mjs"
+    "admin:agent": "node scripts/admin-agent.mjs",
+    "evals:ops": "vitest run --config vitest.evals.config.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.12.0",
     "@google-cloud/firestore": "^9.4.1",
     "@google/genai": "3.6.1",
-    "google-auth-library": "^11.3.4"
+    "google-auth-library": "^11.3.4",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
