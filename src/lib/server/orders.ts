@@ -15,6 +15,7 @@ import { PACKAGES, totalWindows } from '#lib/layout.ts';
 import { computeQuote, formatUsd } from '#lib/pricing.ts';
 import { parseContact, parseHomeDetails, parseJob, parseWhen, todayIso, type FieldErrors } from '#lib/validation.ts';
 import { derivedManageToken, sign, verify } from './agent-secrets';
+import { limitReached } from './alerts.ts';
 import { syncEvent } from './calendar';
 import { notifyAgentRequest, notifyCustomerChange, notifyOwnerOfDecline, notifyOwnerOfRequest } from './email';
 import {
@@ -306,6 +307,7 @@ export async function requestBooking(input: Input, ctx: AgentContext, now = new 
 	const mine = await listRequestsByEmail(contact.value.email);
 	const open = (await Promise.all(mine.map((r) => expireIfStale(r, now)))).filter((r) => OPEN.has(r.status));
 	if (open.length >= agents.openRequestsPerEmail) {
+		await limitReached('open-requests-per-email', `${open.length} open requests for one address`);
 		throw new OrderError(429, 'too_many_open_requests', `This email already has ${open.length} open requests. Cancel one, or ask the customer to email ${business.contactEmail}.`);
 	}
 

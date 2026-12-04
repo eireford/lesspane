@@ -46,6 +46,9 @@ Naming, build and deploy rules come from `../docs/conventions.md`.
   `/agents/demo` shows it to people; its content is in `src/lib/agent-demo.ts`. When someone tries an assistant by
   hand, update that maker's `checked` line (and the test that guards it), and recheck the setup steps against the
   maker's help page now and then: their menus change.
+- Limit alerts (`src/lib/server/alerts.ts`): call `limitReached(kind)` wherever a limit refuses a request. It logs a
+  `limit-events` line every time and, the first time each limit is reached on a UTC day, emails the owner
+  `[LessPane] Limit reached: <which limit>` (deduplicated in Firestore `limit_alerts`). Add new limits to `LimitKind`.
 - No customer accounts: customers manage a booking through the private `/manage/<token>` link from their email.
   Store only the token's hash, never the token.
 - Google Workspace (Gmail send, Calendar, /admin sign-in) is optional and env-driven; locally it's all off

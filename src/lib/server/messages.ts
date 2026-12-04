@@ -218,3 +218,29 @@ export function ownerSendFailure(failed: Email, ownerEmail: string, error: strin
 		].join('\n')
 	};
 }
+
+/** A usage limit was reached for the first time today (alerts.ts). */
+export function ownerLimitReached(
+	limit: { name: string; limit: string; setting: string },
+	detail: string,
+	ownerEmail: string,
+	when: Date
+): Email {
+	const at = when.toISOString();
+	return {
+		to: ownerEmail,
+		subject: `Limit reached: ${limit.name}`,
+		text: [
+			`A limit on LessPane was reached at ${at.slice(11, 16)} UTC on ${at.slice(0, 10)}.`,
+			'',
+			`Limit: ${limit.name}`,
+			`Set to: ${limit.limit}`,
+			...(detail ? [`Details: ${detail.replace(/\s+/g, ' ').slice(0, 500)}`] : []),
+			`Change it with: ${limit.setting}`,
+			'',
+			"The site refused the request politely; nothing is broken. This is the first time today, so it's the only",
+			'email about this limit until tomorrow (UTC). Every hit is in the logs: component "limit-events".'
+		].join('\n')
+	};
+}
+
