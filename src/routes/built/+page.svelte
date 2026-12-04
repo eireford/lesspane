@@ -51,6 +51,11 @@
 			text: 'An agent signs in to the owner pages as a Google service account with no roles and no keys, using an hour-long ID token Google signs for this site only. It can read the requests, with customers’ contact details masked, and run the screenshot test; changing a booking stays with the owner. Every agent request is logged.'
 		},
 		{
+			icon: 'hand',
+			title: 'A back-office assistant that asks before it sends',
+			text: `Claude works through a sandbox of made-up messages, visits, invoices, payments and expenses with 21 tools. It files and drafts on its own; every email, booking, reschedule and invoice waits for the owner's approval. Prices come only from the pricing code, outside text is treated as untrusted, and evals check it against a planted injection email.`
+		},
+		{
 			icon: 'send',
 			title: 'Other people’s AI assistants can order too',
 			text: 'An MCP server and an HTTP API let someone’s own assistant price and request a visit, through the same pricing and checks. The customer confirms each request from an email the agent never sees, and evals have a real model order as an agent would.'
@@ -84,6 +89,7 @@
 		<a class="btn" href="/">Try the customer's side</a>
 		<a class="btn ghost" href="/owner">See the owner's side</a>
 		<a class="btn ghost" href="/agents/demo">Watch an AI agent order</a>
+		<a class="btn ghost" href="/owner/assistant">Try the back-office assistant</a>
 	</p>
 </section>
 

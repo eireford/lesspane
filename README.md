@@ -87,6 +87,7 @@ feature have no link.
 | `static/manifest.webmanifest`, `static/icons/` | PWA manifest and icons (installable to home screen) |
 | `Dockerfile`, `cloudbuild.yaml` | Container and Cloud Run deploy |
 | `firestore.rules` | Denies all direct client access to Firestore |
+| `src/lib/server/ops/`, `src/routes/owner/assistant/` | Showcase only: the back-office assistant demo (Claude, sandboxes, approval queue); `docs/operations-demo.md` |
 | `src/lib/server/assistant/` | The chat assistant: Gemini on Vertex AI (`chat.ts`), its knowledge (`knowledge.ts`), its tools (`tools.ts`: estimate, ZIP check, booking) and usage limits (`limits.ts`) |
 | `src/routes/api/chat/+server.ts`, `src/lib/components/ChatPanel.svelte` | The chat endpoint and the "Ask us" panel on every page |
 | `src/lib/server/orders.ts`, `agent-api.ts`, `src/routes/mcp/`, `src/routes/api/v1/`, `src/routes/confirm/` | Ordering by outside AI agents: the rules, the tool definitions, the MCP server, the HTTP API, the customer's confirm page |
@@ -201,13 +202,15 @@ a visitor would otherwise never see:
   the same request cards as `/admin`, the next seven days of the owner's Google Calendar, and the owner's inbox.
   Visitors can confirm or cancel a request and watch the calendar follow (tentative → confirmed → gone). Nothing is
   saved or sent, and it never reads the real store.
+- **`/owner/assistant`, the back-office assistant:** Claude works through a sandbox of made-up messages, visits,
+  invoices, payments and expenses, and the visitor approves what it proposes. See `docs/operations-demo.md`.
 - **What the owner got:** straight after a booking, the thanks page shows the owner's alert email and calendar event
   for that booking. It needs the booking's private token, like the manage link, because it holds contact details.
 - **`/built`, how it's built:** the flow of one booking, the engineering under it, the stack, and links to the
   source and the assistant's evals.
 
 The emails and calendar events on these pages come from the code that sends them (`src/lib/server/messages.ts`,
-`src/lib/calendar-event.ts`). Both pages return 404 when showcase mode is off. Set it to `false` at launch.
+`src/lib/calendar-event.ts`). These pages return 404 when showcase mode is off. Set it to `false` at launch.
 
 ## Before the pilot
 

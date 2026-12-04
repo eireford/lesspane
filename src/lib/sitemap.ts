@@ -2,7 +2,7 @@
  * The public pages search engines should know (served at /sitemap.xml, which robots.txt names). Private and
  * per-customer pages (/admin, /manage, /confirm, /quote/thanks) stay out, as robots.txt disallows them.
  */
-export const SITEMAP_PATHS = ['/', '/quote', '/built', '/agents', '/agents/demo', '/video', '/privacy'] as const;
+export const SITEMAP_PATHS = ['/', '/quote', '/built', '/agents', '/agents/demo', '/owner/assistant', '/video', '/privacy'] as const;
 
 export function sitemapXml(origin: string): string {
 	const urls = SITEMAP_PATHS.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join('\n');

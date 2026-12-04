@@ -181,6 +181,7 @@
 
 <p class="links">
 	<a href="/">Try the customer's side <Icon name="right" size={18} /></a>
+	<a href="/owner/assistant">The back-office assistant <Icon name="right" size={18} /></a>
 	<a href="/built">How it's built <Icon name="right" size={18} /></a>
 </p>
 

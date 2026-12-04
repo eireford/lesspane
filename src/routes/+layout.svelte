@@ -27,7 +27,7 @@
 		<strong>Demo.</strong> A working prototype by
 		<a href={showcase.builtByUrl}>{showcase.builtBy}</a>. Requests here are not real bookings.
 		<span class="peek">
-			<a href="/owner">What the business owner sees</a> · <a href="/built">How the app was built</a> ·
+			<a href="/owner">What the business owner sees</a> · <a href="/owner/assistant">The back-office assistant</a> · <a href="/built">How the app was built</a> ·
 			<a href="/agents/demo">Watch an AI assistant book a cleaning</a>
 		</span>
 	</p>
@@ -48,6 +48,7 @@
 		<p>
 			Built by <a href={showcase.builtByUrl}>{showcase.builtBy}</a> ·
 			<a href="/owner">The owner's side</a> ·
+			<a href="/owner/assistant">Back-office assistant</a> ·
 			<a href="/built">How it's built</a> ·
 			<a href="/agents/demo">Booking by AI assistant</a> ·
 			<a href={showcase.sourceUrl}>Source on GitHub</a> ·

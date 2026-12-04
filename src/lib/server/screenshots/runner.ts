@@ -23,6 +23,7 @@ export const testPages: TestPage[] = [
 	{ path: `/book?${job}`, label: 'Booking' },
 	{ path: '/quote/thanks', label: 'Thanks page, no request' },
 	{ path: '/owner', label: "Owner's side (demo)" },
+	{ path: '/owner/assistant', label: 'Back-office assistant (demo)' },
 	{ path: '/built', label: "How it's built" },
 	{ path: '/agents', label: 'For AI agents' },
 	{ path: '/agents/demo', label: 'Watch an AI assistant book' },
