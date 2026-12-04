@@ -61,6 +61,7 @@ describe('synthetic data', () => {
 		expect(k.uncategorized_expenses).toBe(3);
 		expect(k.visits_at_risk).toBeGreaterThan(0);
 		for (const v of sb.visits) expect(v.price).toBe(computeQuote(v.home).total);
+		for (const i of sb.invoices) expect(i.lines.reduce((sum, l) => sum + l.amount, 0)).toBe(i.total);
 		expect(sb.messages.some((m) => m.template === 'injection')).toBe(true);
 	});
 

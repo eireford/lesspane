@@ -7,6 +7,7 @@ import { opsDemo, type AddOnKey, type ServiceType, type Stories, type TimeWindow
 import { computeQuote } from '#lib/pricing.ts';
 import {
 	addDays,
+	dayText,
 	nextId,
 	nextInvoiceNumber,
 	nowIso,
@@ -265,7 +266,7 @@ function unpaidInvoices(sb: Sandbox, rng: Rng, n: number) {
 			number: nextInvoiceNumber(sb),
 			customer_id: c.id,
 			visit_ids: [v.id],
-			lines: q.lines,
+			lines: [{ label: `Window cleaning, ${dayText(visitDate)}`, amount: q.total }],
 			total: q.total,
 			issued: visitDate,
 			due,
