@@ -1,6 +1,6 @@
 {
   "name": "lesspane",
-  "version": "0.11.5",
+  "version": "0.11.4",
   "private": true,
   "type": "module",
   "imports": {
