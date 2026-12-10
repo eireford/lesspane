@@ -13,7 +13,25 @@ export default defineConfig({
 		sveltekit({
 			preprocess: vitePreprocess(),
 			// Produces a standalone Node server in ./build, run with `node build` (Cloud Run container).
-			adapter: adapter()
+			adapter: adapter(),
+			// Content-Security-Policy for every page. SvelteKit adds a nonce (or a hash, on prerendered pages) for its own
+			// scripts, so script-src needs nothing else. Styles keep 'unsafe-inline' for Svelte's style: directives (with
+			// it, SvelteKit adds no style nonce). Other headers are set in src/hooks.server.ts.
+			csp: {
+				mode: 'auto',
+				directives: {
+					'default-src': ['self'],
+					'script-src': ['self'],
+					'style-src': ['self', 'unsafe-inline', 'https://fonts.googleapis.com'],
+					'font-src': ['self', 'https://fonts.gstatic.com'],
+					'img-src': ['self', 'data:', 'blob:'],
+					'connect-src': ['self'],
+					'object-src': ['none'],
+					'base-uri': ['self'],
+					'form-action': ['self'],
+					'frame-ancestors': ['none']
+				}
+			}
 		})
 	],
 	test: {

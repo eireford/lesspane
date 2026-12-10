@@ -31,7 +31,8 @@ steps:
   - id: test
     name: node:22-slim
     entrypoint: bash
-    args: ['-c', 'npm ci --no-audit --no-fund && npm run check && npm test']
+    # The audit gate counts devDependencies too: SvelteKit and Vite are bundled into the server build.
+    args: ['-c', 'npm ci --no-audit --no-fund && npm audit --audit-level=high && npm run check && npm test']
 
   - id: build
     name: gcr.io/cloud-builders/docker
