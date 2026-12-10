@@ -120,6 +120,11 @@ function withHeaders(response: Response): Response {
 	setHeader(response, 'X-Content-Type-Options', 'nosniff');
 	setHeader(response, 'Referrer-Policy', 'strict-origin-when-cross-origin');
 	setHeader(response, 'X-Frame-Options', 'DENY');
+	// Content-Security-Policy comes from vite.config.ts (SvelteKit adds the nonces). No includeSubDomains: a Google
+	// Workspace mail.<domain> alias is plain http.
+	setHeader(response, 'Strict-Transport-Security', 'max-age=31536000');
+	setHeader(response, 'Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+	setHeader(response, 'Cross-Origin-Opener-Policy', 'same-origin');
 	// Keep the staging site (lesspane.net) out of search results.
 	if (env.APP_ENV === 'staging') setHeader(response, 'X-Robots-Tag', 'noindex, nofollow');
 	return response;
