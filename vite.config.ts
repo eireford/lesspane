@@ -29,7 +29,9 @@ export default defineConfig({
 					'object-src': ['none'],
 					'base-uri': ['self'],
 					'form-action': ['self'],
-					'frame-ancestors': ['none']
+					'frame-ancestors': ['none'],
+					// Violations are posted to src/routes/csp-report and counted in the daily digest (wedocompute-com).
+					'report-uri': ['/csp-report']
 				}
 			}
 		})
