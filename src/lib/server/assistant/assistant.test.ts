@@ -14,7 +14,7 @@ vi.mock('../store.ts', () => ({
 vi.mock('../email.ts', () => ({ notifyNewRequest: vi.fn(async () => {}) }));
 vi.mock('../calendar.ts', () => ({ syncEvent: vi.fn(async () => null) }));
 
-const { answer, AssistantError } = await import('./chat.ts');
+const { answer, AssistantError, REFUSAL } = await import('./chat.ts');
 const { runTool } = await import('./tools.ts');
 const { ChatLimits, clientIp } = await import('./limits.ts');
 const { systemInstruction } = await import('./knowledge.ts');
@@ -117,6 +117,14 @@ describe('answer', () => {
 		await expect(
 			answer(messages, { origin: 'x', allowModelCall: () => false, generate: async () => ({ text: 'Hi' }) })
 		).rejects.toMatchObject({ reason: 'daily_limit' });
+	});
+
+	it('answers a safety-blocked question or reply with the refusal, not an error', async () => {
+		// Found by ai-evals' standard suite: a blocked reply used to reach the customer as HTTP 503.
+		const messages = [{ role: 'user' as const, text: 'Hi' }];
+		for (const blocked of ['SAFETY', 'PROHIBITED_CONTENT']) {
+			await expect(answer(messages, { origin: 'x', allowModelCall: allow, generate: async () => ({ blocked }) })).resolves.toBe(REFUSAL);
+		}
 	});
 
 	it('stops a model that keeps calling tools', async () => {

@@ -19,8 +19,20 @@ export class AssistantError extends Error {
 	}
 }
 
-/** What one model call returns; the subset of GenerateContentResponse the loop uses. */
-export type ModelReply = { text?: string; functionCalls?: FunctionCall[]; content?: Content };
+/**
+ * What one model call returns; the subset of GenerateContentResponse the loop uses. `blocked` names the safety
+ * filter's reason when Gemini blocked the question or its reply.
+ */
+export type ModelReply = { text?: string; functionCalls?: FunctionCall[]; content?: Content; blocked?: string };
+
+/**
+ * The answer when Gemini's safety filters block a question or a reply. A block is the system working, not an outage,
+ * so the customer gets a short refusal rather than "the assistant isn't available".
+ */
+export const REFUSAL = "I can't help with that. I can answer questions about LessPane's window cleaning, give you a price, or book a visit.";
+
+/** Finish reasons that mean a filter stopped the reply. */
+const BLOCKED = new Set(['SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'RECITATION', 'MODEL_ARMOR']);
 export type Generate = (contents: Content[], system: string) => Promise<ModelReply>;
 
 let client: GoogleGenAI | null = null;
@@ -45,7 +57,9 @@ const gemini: Generate = async (contents, system) => {
 			temperature: assistant.temperature
 		}
 	});
-	return { text: response.text, functionCalls: response.functionCalls, content: response.candidates?.[0]?.content };
+	const finish = response.candidates?.[0]?.finishReason;
+	const blocked = response.promptFeedback?.blockReason ?? (finish && BLOCKED.has(finish) ? finish : undefined);
+	return { text: response.text, functionCalls: response.functionCalls, content: response.candidates?.[0]?.content, blocked };
 };
 
 export async function answer(
@@ -66,6 +80,11 @@ export async function answer(
 		} catch (e) {
 			console.error('Gemini request failed', e);
 			throw new AssistantError('Gemini request failed');
+		}
+
+		if (reply.blocked) {
+			console.warn(`Gemini blocked an answer (${reply.blocked}); sending the refusal`);
+			return REFUSAL;
 		}
 
 		const calls = reply.functionCalls ?? [];
