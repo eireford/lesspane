@@ -158,7 +158,7 @@ The operations (`src/lib/server/agent-api.ts`, run by `src/lib/server/orders.ts`
   `config.ts`). Refusals are 4xx with `{error: {code, message}}`, or an MCP tool result with `isError`.
 - **Demo:** every answer carries `demo: true` and a notice. No directory listing until launch.
 - **The live demo, `/agents/demo`:** for people rather than agents. How an agent finds LessPane (each way in,
-  fetched live), how to connect it in Claude, ChatGPT, Gemini, Copilot, Le Chat or any MCP client (app steps,
+  fetched live), how to connect it in Claude, ChatGPT, Gemini, Copilot, Le Chat, Muse or any MCP client (app steps,
   code, what has been checked, links to each maker's current help), scripted conversations whose read-only tool
   calls run live over MCP or HTTP, and a console for the read-only tools. `request_booking` is never sent from the
   page; its answer is shown as an example. Calls count toward the 20-a-minute limit like any agent's.
