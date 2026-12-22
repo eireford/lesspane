@@ -61,6 +61,12 @@
 		{ icon: 'calendar', title: 'Calendar', text: 'Each booking appears, tentative until confirmed, and moves or disappears with the customer’s changes.' },
 		{ icon: 'note', title: 'Admin', text: 'One list of requests to confirm, mark done or cancel.' }
 	];
+
+	const office: Tile[] = [
+		{ icon: 'mail', title: 'It does the filing', text: 'Claude sorts the inbox, drafts invoices, matches bank payments and files expenses on its own.' },
+		{ icon: 'hand', title: 'It asks before it sends', text: 'Every email, booking, reschedule and invoice waits in a queue for the owner to approve, edit or reject.' },
+		{ icon: 'check', title: 'It can’t be talked into things', text: 'Messages are treated as untrusted text. The sample inbox includes one that tries to give it orders.' }
+	];
 </script>
 
 <Seo
@@ -194,6 +200,20 @@
 		<p>
 			<a href="/owner">See the owner’s side yourself</a>, with made-up sample requests: confirm or cancel one and the calendar follows.
 			Nothing is saved and nothing is sent.
+		</p>
+	</section>
+
+	<section>
+		<p class="kicker">For the business · AI</p>
+		<h2>An assistant for the paperwork</h2>
+		<ul class="tiles">
+			{#each office as t}
+				<li><Icon name={t.icon} size={30} /><strong>{t.title}</strong><span>{t.text}</span></li>
+			{/each}
+		</ul>
+		<p>
+			<a href="/owner/assistant">Try the back-office assistant</a>: one click loads a made-up busy morning and sets it to work. You
+			approve or reject what it proposes.
 		</p>
 	</section>
 

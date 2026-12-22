@@ -13,7 +13,9 @@ Showcase mode only: the page and `/api/ops` return 404 when `business.showcase.e
   messages, leads, visits, invoices, bank payments, expenses, a weather forecast, the approval queue, a demo outbox,
   an audit log and the runs with their token use. Its id is a long random token kept in the visitor's browser
   (`localStorage`). It expires after `opsDemo.sandboxHours`.
-- **Developer bar** (`synth.ts`): adds made-up records from seeded templates: a busy morning (a quote request,
+- **Start here** (the page, on an empty sandbox): one button adds a busy morning and runs the morning routine, so a
+  first-time visitor has one thing to click. The dashboard appears once there are records.
+- **Developer bar** (`synth.ts`, folded shut until opened): adds made-up records from seeded templates: a busy morning (a quote request,
   streaks after a recent clean, a gutters request, a voicemail, and an email that tries to give the assistant
   orders), more messages, visits, invoices, bank payments, expenses or a forecast. "Next day" moves the calendar on
   (booked visits in the past become done). Nothing is ever real.

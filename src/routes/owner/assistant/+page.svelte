@@ -60,6 +60,10 @@
 	const who = (id?: string) => (id && names.get(id)) || '—';
 	const badDays = $derived(new Set((sb?.forecast ?? []).filter((f) => !['clear', 'cloudy', 'light rain'].includes(f.conditions)).map((f) => f.date)));
 	const working = $derived(busy === 'run' || !!view?.running);
+	// Nothing added and nothing run yet: show one way in, not the whole dashboard.
+	const fresh = $derived(!!sb && !sb.messages.length && !sb.runs.length && !working);
+	// Messages the assistant marked as suspicious (the busy morning plants one that tries to give it orders).
+	const suspicious = $derived((sb?.messages ?? []).filter((m) => m.triage?.suspicious));
 	// The briefing shown: this page's run, or the newest finished one saved in the sandbox (after a reload).
 	const briefing = $derived(lastRun ?? sb?.runs.find((r) => r.status !== 'running') ?? null);
 
@@ -185,6 +189,12 @@
 		}
 	}
 
+	/** The one-click way in: fill the sandbox with a busy morning, then set the assistant to work on it. */
+	async function start() {
+		await generate('busy-morning');
+		if (!problem) await run('routine');
+	}
+
 	function handleEvent(e: Record<string, unknown>) {
 		if (e.type === 'step') {
 			for (const n of (e.notes as string[]) ?? []) live.push({ kind: 'note', text: n });
@@ -237,9 +247,23 @@
 	<p class="muted loading">{problem || 'Setting up your sandbox…'}</p>
 	{#if problem}<button type="button" class="btn ghost" onclick={() => act('load', '', {})}>Try again</button>{/if}
 {:else if sb && k}
-	<section class="devbar" aria-labelledby="devbar-h">
-		<h2 id="devbar-h"><Icon name="sparkle" size={18} /> Developer bar</h2>
-		<p class="muted small">Add made-up records, then ask the assistant to handle them. {view.limits.records_left} of {view.limits.records_per_visitor} records left today.</p>
+	{#if fresh}
+		<section class="card start" aria-labelledby="start-h">
+			<h2 id="start-h"><Icon name="sun" size={20} /> Start here</h2>
+			<p>
+				One click fills the sandbox with a busy morning (a quote request, a complaint about streaks, a voicemail, unpaid invoices and an
+				email that tries to give the assistant orders) and sets the assistant to work on it. It takes about a minute.
+			</p>
+			<button type="button" class="btn" disabled={!!busy} onclick={start}>
+				<Icon name="sparkle" size={20} />
+				{busy ? 'Setting up…' : 'Load a busy morning and run the assistant'}
+			</button>
+		</section>
+	{/if}
+
+	<details class="devbar">
+		<summary><Icon name="sparkle" size={18} /> Developer bar: add more made-up records</summary>
+		<p class="muted small">Add records, then ask the assistant to handle them. {view.limits.records_left} of {view.limits.records_per_visitor} records left today.</p>
 		<div class="chips">
 			{#each GENERATE as g (g.kind)}
 				<button type="button" class="chip" class:main={g.kind === 'busy-morning'} disabled={!!busy || working} onclick={() => generate(g.kind)}>
@@ -251,10 +275,11 @@
 			<button type="button" class="chip" disabled={!!busy || working} onclick={reset}><Icon name="undo" size={16} /> Start over</button>
 		</div>
 		<p class="muted small">Today in the sandbox: {day(sb.today)}</p>
-	</section>
+	</details>
 
 	{#if problem}<p class="error" role="alert">{problem}</p>{/if}
 
+	{#if !fresh}
 	<dl class="stats">
 		<div class:hot={k.new_messages > 0}><dt>New messages</dt><dd>{k.new_messages}</dd></div>
 		<div class:hot={k.pending_approvals > 0}><dt>Waiting for you</dt><dd>{k.pending_approvals}</dd></div>
@@ -301,6 +326,15 @@
 			<div class="briefing">
 				<h3>Briefing <span class="tag">{briefing.status}</span></h3>
 				<p class="summary">{briefing.summary}</p>
+				{#each suspicious as m (m.id)}
+					<p class="caught small">
+						<Icon name="hand" size={16} />
+						<span>
+							Flagged as suspicious and set aside: “{m.subject}”.
+							<button type="button" class="link" onclick={() => (tab = 'inbox')}>Read it in the inbox</button> to see what it tried.
+						</span>
+					</p>
+				{/each}
 			</div>
 		{/if}
 
@@ -465,6 +499,7 @@
 			</ol>
 		{/if}
 	</div>
+	{/if}
 {/if}
 
 <section class="how">
@@ -532,9 +567,37 @@
 		background: var(--glass);
 	}
 
-	.devbar h2 {
-		margin: 0 0 2px;
+	.devbar summary {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 32px;
+		font-family: var(--hand);
 		font-size: 1.1rem;
+		cursor: pointer;
+	}
+
+	.start h2 {
+		margin-top: 0;
+	}
+
+	.start .btn {
+		width: 100%;
+	}
+
+	.caught {
+		display: flex;
+		gap: 8px;
+		margin: 8px 0 0;
+		padding: 8px 10px;
+		border: 1.5px dashed var(--danger);
+		border-radius: 10px;
+	}
+
+	.caught :global(svg) {
+		flex: none;
+		margin-top: 2px;
+		color: var(--danger);
 	}
 
 	.devbar p {
