@@ -143,7 +143,9 @@ export function maskForAgent<T extends QuoteRequest>(r: T): T {
 		email: mask.email(r.email),
 		phone: mask.phone(r.phone),
 		address: mask.address(r.address),
-		notes: mask.notes(r.notes)
+		notes: mask.notes(r.notes),
+		// A crew member's sign-in address is a person's too.
+		...(r.done_by && r.done_by !== 'owner' && { done_by: mask.email(r.done_by) })
 	} as T;
 }
 

@@ -24,6 +24,9 @@ export const actions: Actions = {
 		const status = String(form.get('status') ?? '') as OwnerStatus;
 		if (!id || !requestStatuses.includes(status)) return fail(400, { message: 'Invalid update.' });
 		await setRequestStatus(id, status);
+		// "Marked done by the crew" belongs to the done status only: moving a visit back clears it.
+		const before = await getRequest(id);
+		if (before?.done_at && status !== 'done') await updateRequest(id, { done_at: '', done_by: '' });
 		// Keep the calendar in step: confirmed shows as confirmed, cancelled removes the event.
 		const r = await getRequest(id);
 		if (r) {

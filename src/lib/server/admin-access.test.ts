@@ -191,3 +191,11 @@ describe('the crew', () => {
 		expect(crewMayFinish(null, today)).toBe(false);
 	});
 });
+
+describe('who marked a visit done', () => {
+	it('is masked for an agent like any other person', () => {
+		const r = { ...sampleRequests(new Date('2026-11-24T15:00:00Z'))[0], done_at: '2026-11-24T16:00:00Z', done_by: 'pat@example.com' };
+		expect(maskForAgent(r).done_by).toBe('p…@example.com');
+		expect(maskForAgent({ ...r, done_by: 'owner' }).done_by).toBe('owner');
+	});
+});
