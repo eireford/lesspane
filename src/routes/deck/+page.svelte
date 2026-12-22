@@ -62,6 +62,12 @@
 		{ icon: 'note', title: 'Admin', text: 'One list of requests to confirm, mark done or cancel.' }
 	];
 
+	const crew: Tile[] = [
+		{ icon: 'calendar', title: 'Today and tomorrow', text: 'The confirmed visits, mornings first, each with its time window.' },
+		{ icon: 'pin', title: 'Where and what', text: 'The address with a map link, the house, the extras and the customer’s notes.' },
+		{ icon: 'check', title: 'Nothing more', text: 'One button, “mark done”. No prices, phone numbers or emails, and none of the owner’s pages.' }
+	];
+
 	const office: Tile[] = [
 		{ icon: 'mail', title: 'It does the filing', text: 'Claude sorts the inbox, drafts invoices, matches bank payments and files expenses on its own.' },
 		{ icon: 'hand', title: 'It asks before it sends', text: 'Every email, booking, reschedule and invoice waits in a queue for the owner to approve, edit or reject.' },
@@ -201,6 +207,17 @@
 			<a href="/owner">See the owner’s side yourself</a>, with made-up sample requests: confirm or cancel one and the calendar follows.
 			Nothing is saved and nothing is sent.
 		</p>
+	</section>
+
+	<section>
+		<p class="kicker">For the business · the crew</p>
+		<h2>A page for the people on the truck</h2>
+		<ul class="tiles">
+			{#each crew as t}
+				<li><Icon name={t.icon} size={30} /><strong>{t.title}</strong><span>{t.text}</span></li>
+			{/each}
+		</ul>
+		<p><a href="/owner/crew">See what the crew sees</a>, with made-up visits.</p>
 	</section>
 
 	<section>

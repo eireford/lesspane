@@ -57,6 +57,9 @@
 		{#if r.phone}<a href="tel:{r.phone}">{r.phone}</a> · {/if}<a href="mailto:{r.email}">{r.email}</a>
 	</p>
 	{#if r.notes}<p class="muted">Notes: {r.notes}</p>{/if}
+	{#if r.status === 'done' && r.done_at}
+		<p class="via">Marked done on the crew page by {r.done_by === 'owner' || !r.done_by ? 'the owner' : r.done_by}, {received(r.done_at)}</p>
+	{/if}
 	<div class="controls">
 		{@render children?.()}
 		<span class="muted small">Received {received(r.created_at)}</span>

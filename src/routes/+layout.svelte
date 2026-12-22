@@ -48,6 +48,7 @@
 		<p>
 			Built by <a href={showcase.builtByUrl}>{showcase.builtBy}</a> ·
 			<a href="/owner">The owner's side</a> ·
+			<a href="/owner/crew">The crew's page</a> ·
 			<a href="/owner/assistant">Back-office assistant</a> ·
 			<a href="/built">How it's built</a> ·
 			<a href="/agents/demo">Booking by AI assistant</a> ·
