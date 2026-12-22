@@ -88,7 +88,7 @@
 <section class="your-ai" aria-labelledby="your-ai">
 	<h2 id="your-ai" class="choose"><Icon name="sparkle" size={20} /> Or have your own AI assistant do it</h2>
 	<p class="why">
-		Use Claude, ChatGPT, Gemini, Copilot or Le Chat? Add LessPane to it once, then just ask. It works with us
+		Use Claude, ChatGPT, Gemini, Copilot, Le Chat or Muse? Add LessPane to it once, then just ask. It works with us
 		directly:
 	</p>
 	<ul class="can">

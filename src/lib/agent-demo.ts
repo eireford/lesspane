@@ -4,6 +4,8 @@ import { agents, business, timeWindowLabels } from '#lib/config.ts';
 // The content of the AI agents demo (/agents/demo): how an agent finds LessPane, how each AI maker's assistants
 // connect to it, and the scripted conversations whose tool calls run live. Setup steps were checked against
 // each maker's help pages in November 2026; menus get renamed, so every maker links its own current page.
+// Muse (Meta) was added in December 2026 from Meta's announcement and independent write-ups, not from Meta's
+// help pages, and its entry says so.
 
 // ---------- 1. Finding LessPane ----------
 
@@ -262,6 +264,27 @@ const result = await ai.models.generateContent({
 			snippets: [],
 			checked: 'Not tried yet. It uses the same MCP server.',
 			docs: [{ label: 'Configuring a custom connector (Mistral Help Center)', url: 'https://help.mistral.ai/en/articles/393572-configuring-a-custom-connector' }]
+		},
+		{
+			id: 'meta',
+			maker: 'Meta',
+			assistant: 'Muse',
+			agentName: 'Muse, Meta',
+			app: {
+				name: 'Muse (iPhone, Mac and web)',
+				steps: [
+					`In a chat, ask Muse to build a custom connector to the MCP server at ${mcpUrl}. Say it is a remote server over Streamable HTTP with no sign-in.`,
+					'Muse connects from its own cloud computer, tries the tools and saves the connector for later chats.',
+					'Ask for a window cleaning. Muse asks for your approval before it sends a booking request.'
+				],
+				note: 'Muse works from a computer in Meta\'s cloud, so the server must be public, as this one is. Meta does not review connectors you add yourself. Guides disagree on whether Settings also has a place to paste the address, so the chat route is the one given here. Muse can also use the website itself in its own browser.'
+			},
+			snippets: [],
+			checked: 'Not tried yet. The steps come from Meta\'s announcement and independent write-ups, not from a test. It uses the same MCP server.',
+			docs: [
+				{ label: 'Muse (Meta)', url: 'https://ai.meta.com/muse/' },
+				{ label: 'Introducing Muse (Meta Newsroom)', url: 'https://about.fb.com/news/2026/09/introducing-muse-personal-ai-agent/' }
+			]
 		},
 		{
 			id: 'any',

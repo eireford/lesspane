@@ -34,7 +34,7 @@
 	];
 </script>
 
-<Seo path="/agents/demo" title="Watch an AI assistant book a cleaning · LessPane" description="Watch an AI assistant find LessPane and order a window cleaning, live: discovery, MCP and HTTP, Claude, ChatGPT, Gemini, Copilot and Le Chat." type="article" />
+<Seo path="/agents/demo" title="Watch an AI assistant book a cleaning · LessPane" description="Watch an AI assistant find LessPane and order a window cleaning, live: discovery, MCP and HTTP, Claude, ChatGPT, Gemini, Copilot, Le Chat and Muse." type="article" />
 
 <div class="wide">
 <section class="intro">
@@ -74,7 +74,7 @@
 	<h2 id="connect-h"><span class="n">2</span> Connect your assistant</h2>
 	<p class="lead">
 		Most assistants take an MCP connector: you paste one address, <code>{data.origin}/mcp</code>, and the assistant can
-		use LessPane's tools from then on. How that looks for each AI maker, as of November 2026:
+		use LessPane's tools from then on. How that looks for each AI maker, as of late 2026:
 	</p>
 	<Makers {makers} bind:selected={maker} />
 </section>
