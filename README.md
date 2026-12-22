@@ -247,9 +247,9 @@ Your gcloud default project may be a different one, so pass `--project lesspane`
 
 Staging sends `X-Robots-Tag: noindex` so it stays out of search results.
 
-The feature-tour slides are kept outside the app, as a Claude Slides deck:
-https://claude.ai/artifact/XaSD4ek8sxbtncPPzrBVJG (download as PDF or PowerPoint from its Share menu).
-`/deck` on either site redirects there; change `business.deckUrl` in `src/lib/config.ts` to point it elsewhere.
+The feature tour is a page of the app, `/deck` (`src/routes/deck/+page.svelte`), with its prices and numbers read
+from `src/lib/config.ts`. An older copy as a Claude Slides deck, for presenting or exporting to PDF or PowerPoint, is at
+https://claude.ai/artifact/XaSD4ek8sxbtncPPzrBVJG; it is not linked from the site and its numbers are not kept up to date.
 
 Release to production after checking staging:
 
