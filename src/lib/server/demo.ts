@@ -40,6 +40,7 @@ const SAMPLES: Sample[] = [
 	{ name: 'Morgan Tilghman', address: '33 Talbot St', zip: '21663', layout: family, service: 'exterior', addOns: [], day: 1, window: 'afternoon', status: 'confirmed', hoursAgo: 52 },
 	{ name: 'Casey Ennis', address: '7 Mill St', zip: '21613', layout: cottage, service: 'interior_exterior', addOns: ['screens', 'tracks'], day: 6, window: 'morning', status: 'new', hoursAgo: 60 },
 	{ name: 'Taylor Dukes', address: '118 Main St', zip: '21811', layout: family, service: 'exterior', addOns: ['screens'], day: -2, window: 'morning', status: 'done', hoursAgo: 140 },
+	{ name: 'Sam Whitby', address: '61 Dover St', zip: '21601', layout: cottage, service: 'exterior', addOns: ['screens'], day: 0, window: 'morning', status: 'confirmed', hoursAgo: 75, notes: 'Park on the street. Side gate is unlocked.' },
 	{ name: 'Quinn Harper', address: '52 Bow St', zip: '21921', layout: large, service: 'exterior', addOns: [], day: 3, window: 'afternoon', status: 'cancelled', hoursAgo: 170 }
 ];
 

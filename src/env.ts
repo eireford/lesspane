@@ -30,6 +30,10 @@ export const variables = defineEnvVars({
 	GOOGLE_CLIENT_SECRET: { description: 'OAuth client secret for /admin Google sign-in.', schema: optional },
 	SESSION_SECRET: { description: 'Signs the /admin session cookie.', schema: optional },
 	ADMIN_EMAILS: { description: 'Comma-separated addresses allowed into /admin.', schema: optional },
+	CREW_EMAILS: {
+		description: 'Comma-separated Google accounts of the crew, who may use /crew (today\'s and tomorrow\'s visits, mark done) and nothing in /admin. Empty: only owners can open /crew.',
+		schema: optional
+	},
 	ADMIN_AGENTS: {
 		description: 'Comma-separated Google service accounts that AI agents may act as in /admin, read-only (docs/agent-admin.md). Empty: agent access is off.',
 		schema: optional

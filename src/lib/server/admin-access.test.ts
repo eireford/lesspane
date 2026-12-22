@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { agentMay, auditLine, bearerToken, claimsBearer, emailList, maskForAgent, principalFor, wwwAuthenticate } from './admin-access';
+import {
+	agentMay,
+	auditLine,
+	bearerToken,
+	claimsBearer,
+	crewMayFinish,
+	crewView,
+	crewVisits,
+	emailList,
+	maskForAgent,
+	mayUseCrewPage,
+	principalFor,
+	wwwAuthenticate
+} from './admin-access';
+import { sampleRequests } from './demo';
 import type { QuoteRequest } from './store';
 
 const AGENT = 'lesspane-agent@lesspane.iam.gserviceaccount.com';
@@ -125,5 +139,55 @@ describe('auditLine', () => {
 		expect(line).not.toContain('\n');
 		expect(JSON.parse(line)).toMatchObject({ severity: 'WARNING', component: 'admin-access', outcome: 'refused', path: '/admin', email: AGENT });
 		expect(JSON.parse(auditLine({ outcome: 'allowed', method: 'GET', path: '/admin' })).severity).toBe('NOTICE');
+	});
+});
+
+describe('the crew', () => {
+	const CREW = 'pat@example.com';
+	const now = new Date('2026-11-24T15:00:00Z');
+	const requests = sampleRequests(now);
+	const today = '2026-11-24';
+	const tomorrow = '2026-11-25';
+
+	it('is a third kind of user, below owner and never an agent', () => {
+		expect(principalFor(CREW, 'eire@example.com', AGENT, CREW)).toEqual({ kind: 'crew', email: CREW });
+		expect(principalFor('eire@example.com', 'eire@example.com', AGENT, 'eire@example.com')?.kind).toBe('owner');
+		expect(principalFor(AGENT, undefined, AGENT, AGENT)?.kind).toBe('agent');
+		expect(principalFor(CREW, 'eire@example.com', AGENT)).toBeNull();
+	});
+
+	it('may use the crew page, as may the owner, but not an agent or a stranger', () => {
+		expect(mayUseCrewPage({ kind: 'crew', email: CREW })).toBe(true);
+		expect(mayUseCrewPage({ kind: 'owner', email: 'eire@example.com' })).toBe(true);
+		expect(mayUseCrewPage({ kind: 'agent', email: AGENT })).toBe(false);
+		expect(mayUseCrewPage(null)).toBe(false);
+	});
+
+	it('sees only confirmed and finished visits for today and tomorrow, mornings first', () => {
+		const visits = crewVisits(requests, today, tomorrow);
+		expect(visits.map((v) => v.first_name)).toEqual(['Sam', 'Morgan']);
+		expect(visits.every((v) => v.status === 'confirmed' || v.status === 'done')).toBe(true);
+	});
+
+	it('never sees a price, a phone number, an email or a secret', () => {
+		const full = { ...requests.find((r) => r.name === 'Sam Whitby')!, manage_hash: 'h', confirm_hash: 'c' };
+		const seen = crewView(full);
+		expect(Object.keys(seen).sort()).toEqual(
+			['add_ons', 'address', 'first_name', 'id', 'notes', 'preferred_date', 'preferred_window', 'service_type', 'status', 'stories', 'window_count', 'zip'].sort()
+		);
+		const text = JSON.stringify(seen);
+		expect(text).not.toContain(full.email);
+		expect(text).not.toContain(full.phone);
+		expect(text).not.toContain('Whitby');
+		expect(text).not.toContain(String(full.quoted_price));
+	});
+
+	it('may finish a confirmed visit once its day has come, and nothing else', () => {
+		const byName = (n: string) => requests.find((r) => r.name === n)!;
+		expect(crewMayFinish(byName('Sam Whitby'), today)).toBe(true);
+		expect(crewMayFinish(byName('Morgan Tilghman'), today)).toBe(false); // tomorrow's
+		expect(crewMayFinish(byName('Avery Brooks'), today)).toBe(false); // not confirmed by the owner
+		expect(crewMayFinish(byName('Quinn Harper'), today)).toBe(false); // cancelled
+		expect(crewMayFinish(null, today)).toBe(false);
 	});
 });

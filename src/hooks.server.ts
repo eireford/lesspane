@@ -3,7 +3,7 @@ import { redirect } from '@sveltejs/kit';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { agentMay, auditLine, bearerToken, claimsBearer, principalFor, wwwAuthenticate } from '#lib/server/admin-access.ts';
+import { agentMay, auditLine, bearerToken, claimsBearer, mayUseCrewPage, principalFor, wwwAuthenticate } from '#lib/server/admin-access.ts';
 import { verifyAgentToken } from '#lib/server/agent-token.ts';
 import { SESSION_COOKIE, readSession } from '#lib/server/session.ts';
 
@@ -25,6 +25,8 @@ function adminAuthorized(header: string | null, password: string): boolean {
 }
 
 const isAdminPath = (path: string) => path === '/admin' || path.startsWith('/admin/');
+/** The crew's page: today's and tomorrow's visits. Crew and owners, by Google sign-in (or the password locally). */
+const isCrewPath = (path: string) => path === '/crew' || path.startsWith('/crew/');
 
 function originOf(url: string): string | null {
 	try {
@@ -84,8 +86,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 		if (env.GOOGLE_CLIENT_ID) {
 			const email = readSession(event.cookies.get(SESSION_COOKIE), env.SESSION_SECRET ?? '');
 			// Re-check the allow-lists each time, so removing an address takes effect immediately.
-			const who = email ? principalFor(email, env.ADMIN_EMAILS, env.ADMIN_AGENTS) : null;
+			const who = email ? principalFor(email, env.ADMIN_EMAILS, env.ADMIN_AGENTS, env.CREW_EMAILS) : null;
 			if (!who) redirect(303, `/auth/login?next=${encodeURIComponent(event.url.pathname)}`);
+			// The crew has one page, and it isn't here.
+			if (who.kind === 'crew') redirect(303, '/crew');
 			// Agent sessions only come from the screenshot test's own browser (runner.ts), and keep agent rules.
 			if (who.kind === 'agent' && !agentMay(event.request.method, event.url.pathname)) {
 				return new Response('Agents can only read this page.', { status: 403 });
@@ -103,6 +107,27 @@ export const handle: Handle = async ({ event, resolve }) => {
 			});
 		}
 		event.locals.adminKind = 'owner';
+	}
+
+	if (isCrewPath(event.url.pathname)) {
+		if (env.GOOGLE_CLIENT_ID) {
+			const email = readSession(event.cookies.get(SESSION_COOKIE), env.SESSION_SECRET ?? '');
+			// Checked against the lists on every request, so taking someone off CREW_EMAILS works at once.
+			const who = email ? principalFor(email, env.ADMIN_EMAILS, env.ADMIN_AGENTS, env.CREW_EMAILS) : null;
+			if (!mayUseCrewPage(who)) redirect(303, '/auth/login?next=/crew');
+			event.locals.admin = who.email;
+			event.locals.adminKind = who.kind;
+		} else {
+			const password = env.ADMIN_PASSWORD;
+			if (!password) return new Response('Not found', { status: 404 });
+			if (!adminAuthorized(event.request.headers.get('authorization'), password)) {
+				return new Response('Authentication required', {
+					status: 401,
+					headers: { 'WWW-Authenticate': 'Basic realm="LessPane admin", charset="UTF-8"' }
+				});
+			}
+			event.locals.adminKind = 'owner';
+		}
 	}
 
 	return withHeaders(await resolve(event));
