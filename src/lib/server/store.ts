@@ -57,6 +57,9 @@ export type QuoteRequest = {
 	quote_hash?: string;
 	/** When the owner phoned the customer to check an agent's request. */
 	phone_checked_at?: string;
+	/** When a visit was marked done from the crew page, and by whom (their sign-in email, or "owner"). */
+	done_at?: string;
+	done_by?: string;
 	/** Why a request was cancelled, when it wasn't the owner: `expired`, `declined` (the customer said it wasn't them). */
 	cancel_reason?: string;
 };

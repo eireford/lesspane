@@ -1,11 +1,12 @@
 import * as env from '$app/env/private';
 import { error, redirect } from '@sveltejs/kit';
 import { OAuth2Client } from 'google-auth-library';
-import { SESSION_COOKIE, SESSION_HOURS, isAllowedAdmin, makeSession } from '#lib/server/session.ts';
+import { mayUseCrewPage, principalFor } from '#lib/server/admin-access.ts';
+import { SESSION_COOKIE, SESSION_HOURS, makeSession } from '#lib/server/session.ts';
 import type { RequestHandler } from './$types';
 
 // Finishes Google sign-in: checks state, trades the code (with the PKCE verifier) for an ID token, verifies
-// it, and lets in only verified addresses listed in ADMIN_EMAILS.
+// it, and lets in only verified addresses listed in ADMIN_EMAILS (owners) or CREW_EMAILS (the crew, /crew only).
 export const GET: RequestHandler = async ({ url, cookies }) => {
 	if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.SESSION_SECRET) error(404, 'Not found');
 	const saved = JSON.parse(cookies.get('lp_oauth') ?? '{}') as { state?: string; nonce?: string; verifier?: string; next?: string };
@@ -19,7 +20,9 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 	const ticket = await client.verifyIdToken({ idToken: tokens.id_token, audience: env.GOOGLE_CLIENT_ID });
 	const claims = ticket.getPayload();
 	if (!claims?.email || !claims.email_verified || claims.nonce !== saved.nonce) error(403, 'Could not verify that Google account.');
-	if (!isAllowedAdmin(claims.email, env.ADMIN_EMAILS)) error(403, `${claims.email} isn’t allowed to use the owner page.`);
+	// Agents never sign in here: they bring a token of their own (hooks.server.ts).
+	const who = principalFor(claims.email, env.ADMIN_EMAILS, env.ADMIN_AGENTS, env.CREW_EMAILS);
+	if (!mayUseCrewPage(who)) error(403, `${claims.email} isn’t allowed to sign in here.`);
 
 	cookies.set(SESSION_COOKIE, makeSession(claims.email, env.SESSION_SECRET), {
 		path: '/',
@@ -28,5 +31,5 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 		sameSite: 'lax',
 		maxAge: SESSION_HOURS * 3600
 	});
-	redirect(303, saved.next ?? '/admin');
+	redirect(303, who.kind === 'crew' ? '/crew' : (saved.next ?? '/admin'));
 };

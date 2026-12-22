@@ -3,13 +3,15 @@ import type { QuoteRequest } from './store.ts';
 // Who may use /admin, and what each kind of user may do there. The rules live here, in one small module with no
 // framework imports, so they can be read in one sitting and tested directly (admin-access.test.ts).
 //
-// Two kinds of principal:
+// Three kinds of principal:
 //   owner  a person listed in ADMIN_EMAILS, signed in with Google (or, locally, with ADMIN_PASSWORD). May do anything.
 //   agent  a Google service account listed in ADMIN_AGENTS, proving itself with a Google-signed ID token (see
 //          agent-token.ts and docs/agent-admin.md). Read-only, plus starting the screenshot test and sending a test
 //          email to the owner, and it sees customers' contact details masked.
+//   crew   a person listed in CREW_EMAILS, signed in with Google. Never in /admin: only /crew, which shows today's
+//          and tomorrow's confirmed visits (crewView below: no price, phone or email) and lets them mark one done.
 
-export type AdminKind = 'owner' | 'agent';
+export type AdminKind = 'owner' | 'agent' | 'crew';
 export type Principal = { kind: AdminKind; email: string };
 
 /** A comma-separated list of addresses, trimmed and lower-cased; empty entries dropped. */
@@ -22,14 +24,63 @@ export function emailList(value: string | undefined): string[] {
 
 /**
  * The principal for an address, or null if it isn't allowed in. An address listed as an agent is always an agent,
- * even if someone also lists it as an owner: being in the agent list can only ever narrow access.
+ * even if someone also lists it as an owner: being in the agent list can only ever narrow access. An owner who is
+ * also listed as crew stays an owner (owners can open /crew anyway).
  */
-export function principalFor(email: string, owners: string | undefined, agents: string | undefined): Principal | null {
+export function principalFor(email: string, owners: string | undefined, agents: string | undefined, crew?: string): Principal | null {
 	const e = email.trim().toLowerCase();
 	if (emailList(agents).includes(e)) return { kind: 'agent', email: e };
 	if (emailList(owners).includes(e)) return { kind: 'owner', email: e };
+	if (emailList(crew).includes(e)) return { kind: 'crew', email: e };
 	return null;
 }
+
+/** Who may open /crew: the crew and the owner. Agents never: the crew page shows addresses unmasked. */
+export const mayUseCrewPage = (who: Principal | null): who is Principal => !!who && who.kind !== 'agent';
+
+/**
+ * What the crew sees of a visit, built by picking fields (never by removing them), so a field added to a request
+ * later stays hidden until someone lists it here. Enough to find the house and do the job: no price, phone, email,
+ * source or secrets. Notes are shown because that is where gate codes and dogs are mentioned.
+ */
+export type CrewVisit = Pick<
+	QuoteRequest,
+	'id' | 'preferred_date' | 'preferred_window' | 'address' | 'zip' | 'stories' | 'window_count' | 'service_type' | 'add_ons' | 'notes'
+> & { first_name: string; status: 'confirmed' | 'done' };
+
+export function crewView(r: QuoteRequest): CrewVisit {
+	return {
+		id: r.id,
+		preferred_date: r.preferred_date,
+		preferred_window: r.preferred_window,
+		first_name: r.name.trim().split(/\s+/)[0] ?? '',
+		address: r.address,
+		zip: r.zip,
+		stories: r.stories,
+		window_count: r.window_count,
+		service_type: r.service_type,
+		add_ons: r.add_ons,
+		notes: r.notes,
+		status: r.status === 'done' ? 'done' : 'confirmed'
+	};
+}
+
+/** The crew's list: confirmed and finished visits for `today` and the day after, mornings first. */
+export function crewVisits(requests: QuoteRequest[], today: string, tomorrow: string): CrewVisit[] {
+	return requests
+		.filter((r) => (r.status === 'confirmed' || r.status === 'done') && (r.preferred_date === today || r.preferred_date === tomorrow))
+		.sort(
+			(a, b) =>
+				a.preferred_date.localeCompare(b.preferred_date) ||
+				Number(a.preferred_window === 'afternoon') - Number(b.preferred_window === 'afternoon') ||
+				a.created_at.localeCompare(b.created_at)
+		)
+		.map(crewView);
+}
+
+/** Whether the crew may mark this visit done: it is confirmed, and its day has come. */
+export const crewMayFinish = (r: QuoteRequest | null, today: string): r is QuoteRequest =>
+	!!r && r.status === 'confirmed' && r.preferred_date <= today;
 
 /** What an agent may do: everything else under /admin is refused with 403. Listed for people in `/admin/api/whoami`. */
 export const AGENT_RULES: readonly { method: string; path: RegExp; label: string; what: string }[] = [

@@ -53,6 +53,11 @@ Naming, build and deploy rules come from `../docs/conventions.md`.
 - Limit alerts (`src/lib/server/alerts.ts`): call `limitReached(kind)` wherever a limit refuses a request. It logs a
   `limit-events` line every time and, the first time each limit is reached on a UTC day, emails the owner
   `[LessPane] Limit reached: <which limit>` (deduplicated in Firestore `limit_alerts`). Add new limits to `LimitKind`.
+- Three kinds of people sign in, all with Google, all decided in `src/lib/server/admin-access.ts`: owners
+  (`ADMIN_EMAILS`, everything), the AI agent (`ADMIN_AGENTS`, read-only, masked) and the crew (`CREW_EMAILS`, `/crew`
+  only: today's and tomorrow's confirmed visits through `crewView`, which picks the fields shown, and "mark done").
+  Never show the crew a price, phone or email; add a field to `crewView` only on purpose, with its test.
+  `/owner/crew` is the demo copy, from the sample requests.
 - No customer accounts: customers manage a booking through the private `/manage/<token>` link from their email.
   Store only the token's hash, never the token.
 - Google Workspace (Gmail send, Calendar, /admin sign-in) is optional and env-driven; locally it's all off

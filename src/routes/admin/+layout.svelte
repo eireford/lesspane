@@ -6,7 +6,8 @@
 	let { data, children }: { data: LayoutData; children: Snippet } = $props();
 	const tabs = [
 		{ href: '/admin', label: 'Requests' },
-		{ href: '/admin/tests', label: 'Tests' }
+		{ href: '/admin/tests', label: 'Tests' },
+		{ href: '/crew', label: 'Crew page' }
 	];
 </script>
 

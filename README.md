@@ -191,6 +191,21 @@ customers' contact details masked, can't change a booking, and can send a `TEST`
 to check the email path end to end. `npm run admin:agent -- whoami` tries it.
 Design, threat model and runbook: [`docs/agent-admin.md`](docs/agent-admin.md).
 
+## The crew's page (`/crew`)
+
+The people who do the cleaning sign in with Google and get one page: today's and tomorrow's confirmed visits (time
+window, address with a map link, floors, windows, service, extras and the customer's notes) and a **Mark done**
+button on today's. They never see a price, phone number or email, and `/admin` sends them back to `/crew`.
+
+- **Who:** addresses in `CREW_EMAILS` (comma-separated, any Google account), plus owners. Set it on the Cloud Run
+  service like `ADMIN_EMAILS` (see "Google Workspace"); it is checked on every request, so removing an address
+  works at once. It needs Google sign-in to be set up; locally the page uses `ADMIN_PASSWORD`.
+- **Rules** (`src/lib/server/admin-access.ts`, tested): `crewView` picks the fields shown, so a new field stays
+  hidden until it is listed; `crewMayFinish` allows "done" only for a confirmed visit whose day has come.
+- **Record:** marking done sets the status and `done_at` / `done_by`, updates the calendar event and logs a line.
+  The owner can change the status back in `/admin`.
+- **Demo:** `/owner/crew` shows the same list from the made-up sample requests; nothing is saved.
+
 ## Showcase mode
 
 LessPane is currently a portfolio prototype, not a live service. `business.showcase.enabled` in `src/lib/config.ts`
