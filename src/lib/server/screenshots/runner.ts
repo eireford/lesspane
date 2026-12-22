@@ -15,7 +15,7 @@ const sample = PACKAGES.find((p) => p.id === 'family') ?? PACKAGES[0];
 const job = layoutToSearchParams(sample.layout);
 job.set('service', 'exterior');
 
-/** Every page a person (or an agent) can reach, plus the error pages. /deck is left out: it redirects off-site. */
+/** Every page a person (or an agent) can reach, plus the error pages. */
 export const testPages: TestPage[] = [
 	{ path: '/', label: 'Home' },
 	{ path: '/quote', label: 'Quote, first step' },
@@ -28,6 +28,7 @@ export const testPages: TestPage[] = [
 	{ path: '/agents', label: 'For AI agents' },
 	{ path: '/agents/demo', label: 'Watch an AI assistant book' },
 	{ path: '/video', label: 'Video' },
+	{ path: '/deck', label: 'Feature tour' },
 	{ path: '/privacy', label: 'Privacy' },
 	{ path: '/llms.txt', label: 'llms.txt' },
 	{ path: '/manage/not-a-real-link', label: 'Manage link that does not exist', expect: 404 },
