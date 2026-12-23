@@ -18,7 +18,8 @@
 	{#if label}<p class="label">{label}</p>{/if}
 	<div class="box">
 		<button class="copy" type="button" onclick={copy} aria-label="Copy {label || 'code'}">{copied ? 'Copied' : 'Copy'}</button>
-		<pre style:max-height={maxHeight || undefined}><code>{code}</code></pre>
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex: a scrolling block must be reachable by keyboard -->
+		<pre tabindex="0" style:max-height={maxHeight || undefined}><code>{code}</code></pre>
 	</div>
 </div>
 

@@ -7,10 +7,12 @@
 	/* The sticky site header's height (+layout.svelte: a 60px bar and a 1px rule, below any notch). */
 	--header-h: calc(61px + env(safe-area-inset-top));
 	--line: #d9d3c4;
-	--brand: #2f8f6a; /* leaf green */
+	/* Text colours are dark enough to read on white, the yellow banner and the pale green tiles (contrast 4.5 or
+	   more; checked with axe). Lighter versions failed: #2f8f6a was 4.0 on white. */
+	--brand: #257758; /* leaf green */
 	--brand-ink: #ffffff;
 	--brand-soft: #dcf2e6;
-	--accent: #a07a52;
+	--accent: #86643f;
 	--water: #627e84;
 	--bark: #6f5b49;
 	--danger: #9a3b2a;
@@ -27,7 +29,7 @@
 	--coral: #ef7b5f;
 	--berry: #d65a8a;
 	--teal: #2fa59a;
-	--lake: #3a8fc7;
+	--lake: #266c9e;
 	--marigold: #f2a33a;
 	--highlight: #fff1a8;
 	color-scheme: light;
