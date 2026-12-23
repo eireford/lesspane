@@ -2,9 +2,11 @@
 	import { enhance } from '$app/forms';
 	import RequestCard from '#lib/components/RequestCard.svelte';
 	import { displayName } from '#lib/contact.ts';
+	import { groupRequests } from '#lib/request-groups.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
+	const groups = $derived(groupRequests(data.requests));
 </script>
 
 <svelte:head>
@@ -12,12 +14,15 @@
 </svelte:head>
 
 <h1>Requests</h1>
-<p class="muted">{data.requests.length} most recent, newest first.</p>
+<p class="muted">The {data.requests.length} most recent, with what needs you first.</p>
 {#if data.readOnly}
 	<p class="card muted">You're reading as an AI agent: customers' contact details are masked, and only the owner can change a request.</p>
 {/if}
 
-{#each data.requests as r (r.id)}
+{#each groups as g (g.id)}
+<details class="group" open={g.id !== 'past'}>
+	<summary><strong>{g.title}</strong> <span class="n">{g.requests.length}</span> <small class="muted">{g.hint}</small></summary>
+{#each g.requests as r (r.id)}
 	<RequestCard {r}>
 		{#if data.readOnly}
 			<span class="muted">Status: {r.status}</span>
@@ -46,11 +51,43 @@
 			{/if}
 		{/if}
 	</RequestCard>
+{/each}
+</details>
 {:else}
 	<p class="card muted">No requests yet.</p>
 {/each}
 
 <style>
+	.group {
+		margin: 0 0 8px;
+	}
+
+	.group > summary {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 4px 8px;
+		margin: 14px 0 8px;
+		font-family: var(--hand);
+		font-size: 1.3rem;
+		cursor: pointer;
+	}
+
+	.group > summary strong {
+		font-weight: 400;
+	}
+
+	.group > summary small {
+		font-family: system-ui, sans-serif;
+		font-size: 0.85rem;
+	}
+
+	.n {
+		font-family: system-ui, sans-serif;
+		font-size: 0.9rem;
+		color: var(--ink-soft);
+	}
+
 	.status-form {
 		display: contents;
 	}
