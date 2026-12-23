@@ -24,11 +24,11 @@
 
 {#if showcase.enabled}
 	<p class="showcase" role="note">
-		<strong>Demo.</strong> A working prototype by
-		<a href={showcase.builtByUrl}>{showcase.builtBy}</a>. Requests here are not real bookings.
+		<strong>Demo</strong> by <a href={showcase.builtByUrl}>{showcase.builtBy}</a>. Bookings here are not real.
+		<!-- Short labels: on a phone this bar sits above every page, so it should take three lines, not six. -->
 		<span class="peek">
-			<a href="/owner">What the business owner sees</a> · <a href="/owner/assistant">The back-office assistant</a> · <a href="/built">How the app was built</a> ·
-			<a href="/agents/demo">Watch an AI assistant book a cleaning</a>
+			<a href="/owner">Owner's side</a> · <a href="/owner/crew">Crew's page</a> · <a href="/owner/assistant">Back-office assistant</a> ·
+			<a href="/built">How it's built</a> · <a href="/agents/demo">AI booking demo</a>
 		</span>
 	</p>
 {/if}
@@ -100,7 +100,7 @@
 
 	.showcase {
 		margin: 0;
-		padding: 8px 16px;
+		padding: 6px 12px;
 		background: var(--highlight);
 		border-bottom: 1px solid var(--line);
 		color: var(--ink);
@@ -121,6 +121,12 @@
 	@media (max-width: 359px) {
 		.peek a {
 			white-space: normal;
+		}
+	}
+
+	@media (max-width: 520px) {
+		.showcase {
+			font-size: 0.82rem;
 		}
 	}
 
