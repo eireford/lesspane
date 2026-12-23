@@ -165,21 +165,30 @@ describe('the crew', () => {
 
 	it('sees only confirmed and finished visits for today and tomorrow, mornings first', () => {
 		const visits = crewVisits(requests, today, tomorrow);
-		expect(visits.map((v) => v.first_name)).toEqual(['Sam', 'Morgan']);
+		expect(visits.map((v) => v.name)).toEqual(['Sam Whitby', 'Morgan Tilghman']);
 		expect(visits.every((v) => v.status === 'confirmed' || v.status === 'done')).toBe(true);
 	});
 
-	it('never sees a price, a phone number, an email or a secret', () => {
-		const full = { ...requests.find((r) => r.name === 'Sam Whitby')!, manage_hash: 'h', confirm_hash: 'c' };
+	it('still sees a confirmed visit from the last week that nobody marked done', () => {
+		const missed = { ...requests.find((r) => r.name === 'Riley Chen')!, preferred_date: '2026-11-22' };
+		const old = { ...missed, id: 'old', preferred_date: '2026-11-10' };
+		const finished = { ...missed, id: 'fin', status: 'done' as const };
+		const visits = crewVisits([...requests.filter((r) => r.name !== 'Riley Chen'), missed, old, finished], today, tomorrow, '2026-11-17');
+		expect(visits.map((v) => v.name)).toEqual(['Riley Chen', 'Sam Whitby', 'Morgan Tilghman']);
+		expect(crewMayFinish(missed, today)).toBe(true);
+	});
+
+	it('sees everything the job needs, and not the email, the source or a secret', () => {
+		const full = { ...requests.find((r) => r.name === 'Sam Whitby')!, manage_hash: 'h1', confirm_hash: 'c1', agent_name: 'Some agent' };
 		const seen = crewView(full);
 		expect(Object.keys(seen).sort()).toEqual(
-			['add_ons', 'address', 'first_name', 'id', 'notes', 'preferred_date', 'preferred_window', 'service_type', 'status', 'stories', 'window_count', 'zip'].sort()
+			['add_ons', 'address', 'id', 'name', 'notes', 'phone', 'preferred_date', 'preferred_window', 'quoted_price', 'service_type', 'status', 'stories', 'window_count', 'zip'].sort()
 		);
+		expect(seen).toMatchObject({ name: 'Sam Whitby', phone: full.phone, quoted_price: full.quoted_price });
 		const text = JSON.stringify(seen);
 		expect(text).not.toContain(full.email);
-		expect(text).not.toContain(full.phone);
-		expect(text).not.toContain('Whitby');
-		expect(text).not.toContain(String(full.quoted_price));
+		expect(text).not.toContain('Some agent');
+		expect(text).not.toContain('h1');
 	});
 
 	it('may finish a confirmed visit once its day has come, and nothing else', () => {

@@ -13,15 +13,16 @@
 <Seo
 	path="/owner/crew"
 	title="What the crew sees · LessPane demo"
-	description="The crew's page in the LessPane demo: today's and tomorrow's confirmed visits with the address and the job, and nothing about price or contact details."
+	description="The crew's page in the LessPane demo: today's and tomorrow's confirmed visits with everything the job needs, and none of the owner's other pages."
 />
 
 <section class="intro">
 	<p class="step">Demo · the crew</p>
 	<h1>What the crew sees.</h1>
 	<p>
-		The people on the truck sign in with Google and get one page: today's and tomorrow's confirmed visits, where to go, what the
-		job is, and a button to mark it done. They don't see prices, phone numbers, emails or anything else in the owner's pages.
+		The people on the truck sign in with Google and get one page: today's and tomorrow's confirmed visits, with everything the
+		job needs: where to go, who to ask for and their phone number, what the job is, what to collect, and a button to mark it
+		done. They don't get the rest of the owner's pages.
 	</p>
 	<p class="note" role="note">
 		<Icon name="info" size={18} />

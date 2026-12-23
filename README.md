@@ -194,8 +194,9 @@ Design, threat model and runbook: [`docs/agent-admin.md`](docs/agent-admin.md).
 ## The crew's page (`/crew`)
 
 The people who do the cleaning sign in with Google and get one page: today's and tomorrow's confirmed visits (time
-window, address with a map link, floors, windows, service, extras and the customer's notes) and a **Mark done**
-button on today's. They never see a price, phone number or email, and `/admin` sends them back to `/crew`.
+window, address with a map link, the customer's name and phone, floors, windows, service, extras, the price to
+collect and the customer's notes) and a **Mark done**
+button on today's. A confirmed visit from the last seven days that nobody marked done stays at the top of the list. They see everything the job needs, including the customer's name, phone number and the price to collect; they don't see the email address, and `/admin` sends them back to `/crew`.
 
 - **Who:** addresses in `CREW_EMAILS` (comma-separated, any Google account), plus owners. Set it on the Cloud Run
   service like `ADMIN_EMAILS` (see "Google Workspace"); it is checked on every request, so removing an address

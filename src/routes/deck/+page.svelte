@@ -64,8 +64,8 @@
 
 	const crew: Tile[] = [
 		{ icon: 'calendar', title: 'Today and tomorrow', text: 'The confirmed visits, mornings first, each with its time window.' },
-		{ icon: 'pin', title: 'Where and what', text: 'The address with a map link, the house, the extras and the customer’s notes.' },
-		{ icon: 'check', title: 'Nothing more', text: 'One button, “mark done”. No prices, phone numbers or emails, and none of the owner’s pages.' }
+		{ icon: 'pin', title: 'Everything for the job', text: 'The address with a map link, who to ask for and their phone, the house, the extras, what to collect and the customer’s notes.' },
+		{ icon: 'check', title: 'One button', text: '“Mark done”. The crew can’t confirm, cancel or change a booking, and gets none of the owner’s other pages.' }
 	];
 
 	const office: Tile[] = [
