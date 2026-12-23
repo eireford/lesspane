@@ -194,7 +194,7 @@
 {/if}
 
 <!-- Where you are in the process -->
-<div class="progress" aria-label={`Step ${Math.min(at, steps.length - 1) + 1} of ${steps.length}`}>
+<div class="progress" role="img" aria-label={`Step ${Math.min(at, steps.length - 1) + 1} of ${steps.length}`}>
 	{#each steps as _, i}<i class:done={i < at} class:on={i === at}></i>{/each}
 </div>
 

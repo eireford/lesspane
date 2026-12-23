@@ -79,9 +79,11 @@
 		margin: 6px 0;
 	}
 
+	/* Set apart by its dashed edge and a tint, not by fading: faded text was too faint to read. */
 	.waiting {
-		opacity: 0.6;
 		border-style: dashed;
+		background: #f7f5ef;
+		box-shadow: none;
 	}
 
 	.via {

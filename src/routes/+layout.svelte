@@ -23,14 +23,14 @@
 </header>
 
 {#if showcase.enabled}
-	<p class="showcase" role="note">
+	<aside class="showcase" aria-label="About this demo">
 		<strong>Demo</strong> by <a href={showcase.builtByUrl}>{showcase.builtBy}</a>. Bookings here are not real.
 		<!-- Short labels: on a phone this bar sits above every page, so it should take three lines, not six. -->
 		<span class="peek">
 			<a href="/owner">Owner's side</a> · <a href="/owner/crew">Crew's page</a> · <a href="/owner/assistant">Back-office assistant</a> ·
 			<a href="/built">How it's built</a> · <a href="/agents/demo">AI booking demo</a>
 		</span>
-	</p>
+	</aside>
 {/if}
 
 <main class="wrap">
