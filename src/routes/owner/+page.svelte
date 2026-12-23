@@ -6,6 +6,7 @@
 	import { business, timeWindowLabels } from '#lib/config.ts';
 	import { displayName } from '#lib/contact.ts';
 	import { formatUsd } from '#lib/pricing.ts';
+	import { groupRequests } from '#lib/request-groups.ts';
 	import { addDaysIso, todayIso } from '#lib/validation.ts';
 	import type { RequestStatus } from '#lib/server/store.ts';
 	import type { PageData } from './$types';
@@ -26,6 +27,7 @@
 	let statuses = $state<Record<string, RequestStatus>>({});
 	const requests = $derived(data.requests.map((r) => ({ ...r, status: statuses[r.id] ?? r.status })));
 
+	const groups = $derived(groupRequests(requests));
 	const waiting = $derived(requests.filter((r) => r.status === 'new').length);
 	const confirmed = $derived(requests.filter((r) => r.status === 'confirmed'));
 	const booked = $derived(confirmed.reduce((sum, r) => sum + r.quoted_price, 0));
@@ -100,8 +102,11 @@
 
 {#if tab === 'requests'}
 	<div id="panel-requests" role="tabpanel" aria-labelledby="tab-requests" tabindex="0" class="panel">
-		<p class="muted hint">Newest first. Try confirming one, then look at the calendar.</p>
-		{#each requests as r (r.id)}
+		<p class="muted hint">What needs you first. Try confirming one, then look at the calendar.</p>
+		{#each groups as g (g.id)}
+		<details class="group" open={g.id !== 'past'}>
+			<summary><strong>{g.title}</strong> <span class="count">{g.requests.length}</span> <small class="muted">{g.hint}</small></summary>
+		{#each g.requests as r (r.id)}
 			<RequestCard {r}>
 				{#if r.status === 'awaiting_customer'}
 					<span class="muted">Nothing to do until the customer confirms.</span>
@@ -122,6 +127,8 @@
 				{/if}
 				{/if}
 			</RequestCard>
+		{/each}
+		</details>
 		{/each}
 	</div>
 {:else if tab === 'calendar'}
@@ -287,6 +294,30 @@
 		font-family: system-ui, sans-serif;
 		font-size: 0.78rem;
 		font-weight: 700;
+	}
+
+	.group {
+		margin: 0 0 8px;
+	}
+
+	.group > summary {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 4px 8px;
+		margin: 14px 0 8px;
+		font-family: var(--hand);
+		font-size: 1.3rem;
+		cursor: pointer;
+	}
+
+	.group > summary strong {
+		font-weight: 400;
+	}
+
+	.group > summary small {
+		font-family: system-ui, sans-serif;
+		font-size: 0.85rem;
 	}
 
 	.hint {
