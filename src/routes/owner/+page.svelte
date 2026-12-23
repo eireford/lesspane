@@ -300,7 +300,21 @@
 		margin: 0 0 8px;
 	}
 
+	/* A flex summary loses the browser's own triangle, so draw one that turns when the group opens. */
+	.group > summary::before {
+		content: '›';
+		display: inline-block;
+		width: 0.7em;
+		color: var(--ink-soft);
+		transition: transform 0.15s ease;
+	}
+
+	.group[open] > summary::before {
+		transform: rotate(90deg);
+	}
+
 	.group > summary {
+		list-style: none;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;

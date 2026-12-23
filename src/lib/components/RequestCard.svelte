@@ -10,6 +10,10 @@
 	// AI agents say so; those still waiting for the customer's own confirmation are dimmed.
 	let { r, children }: { r: QuoteRequest; children?: Snippet } = $props();
 
+	/** "Thu, Dec 24": the visit day as an owner reads it. The stored date is a plain day, so no time zone applies. */
+	const visitDay = (iso: string) =>
+		new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
+
 	const received = (iso: string) =>
 		new Date(iso).toLocaleString('en-US', {
 			timeZone: business.timeZone,
@@ -44,7 +48,7 @@
 		<p class="via">Booked through the site's chat</p>
 	{/if}
 	<p class="price-line">
-		<strong>{formatUsd(r.quoted_price)}</strong> · {r.preferred_date}, {timeWindowLabels[r.preferred_window].toLowerCase()}
+		<strong>{formatUsd(r.quoted_price)}</strong> · <time datetime={r.preferred_date}>{visitDay(r.preferred_date)}</time>, {timeWindowLabels[r.preferred_window].toLowerCase()}
 	</p>
 	<p>
 		{place(r) || 'No address given'}<br />
