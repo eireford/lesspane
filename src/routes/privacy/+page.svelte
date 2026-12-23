@@ -38,9 +38,9 @@
 		on your behalf are handled the same way.
 	</p>
 	<p>
-		Once the owner has confirmed a visit, the crew doing the job can see its address, your first name, the details
-		of the job and your notes, on the day of the visit and the day before. They cannot see your email address,
-		phone number or the price.
+		Once the owner has confirmed a visit, the crew doing the job can see what they need for it: your name, phone
+		number and address, the details of the job, the price and your notes, from the day before the visit until the job is
+		marked done. They cannot see your email address.
 	</p>
 
 	<h2>The chat</h2>

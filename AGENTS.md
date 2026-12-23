@@ -56,7 +56,8 @@ Naming, build and deploy rules come from `../docs/conventions.md`.
 - Three kinds of people sign in, all with Google, all decided in `src/lib/server/admin-access.ts`: owners
   (`ADMIN_EMAILS`, everything), the AI agent (`ADMIN_AGENTS`, read-only, masked) and the crew (`CREW_EMAILS`, `/crew`
   only: today's and tomorrow's confirmed visits through `crewView`, which picks the fields shown, and "mark done").
-  Never show the crew a price, phone or email; add a field to `crewView` only on purpose, with its test.
+  The crew sees everything pertinent to the job (name, phone, address, the job, the price to collect, notes) and
+  not the email, the booking's source or the link hashes; add a field to `crewView` only on purpose, with its test.
   `/owner/crew` is the demo copy, from the sample requests.
 - No customer accounts: customers manage a booking through the private `/manage/<token>` link from their email.
   Store only the token's hash, never the token.

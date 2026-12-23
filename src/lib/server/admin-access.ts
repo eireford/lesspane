@@ -9,7 +9,7 @@ import type { QuoteRequest } from './store.ts';
 //          agent-token.ts and docs/agent-admin.md). Read-only, plus starting the screenshot test and sending a test
 //          email to the owner, and it sees customers' contact details masked.
 //   crew   a person listed in CREW_EMAILS, signed in with Google. Never in /admin: only /crew, which shows today's
-//          and tomorrow's confirmed visits (crewView below: no price, phone or email) and lets them mark one done.
+//          and tomorrow's confirmed visits (crewView below: everything needed on the job, nothing else) and lets them mark one done.
 
 export type AdminKind = 'owner' | 'agent' | 'crew';
 export type Principal = { kind: AdminKind; email: string };
@@ -39,36 +39,59 @@ export function principalFor(email: string, owners: string | undefined, agents: 
 export const mayUseCrewPage = (who: Principal | null): who is Principal => !!who && who.kind !== 'agent';
 
 /**
- * What the crew sees of a visit, built by picking fields (never by removing them), so a field added to a request
- * later stays hidden until someone lists it here. Enough to find the house and do the job: no price, phone, email,
- * source or secrets. Notes are shown because that is where gate codes and dogs are mentioned.
+ * What the crew sees of a visit: everything pertinent to the job (Eire, 2026-12-22: don't hide data from the crew
+ * if it's pertinent). Who and where, how to reach them, what the job is, what to collect, and the customer's notes.
+ * Left out is only what the job doesn't need: the email address (the office's channel), how the booking was made,
+ * and the hashes of the customer's private links. It is built by picking fields, so a field added to a request
+ * later stays out until someone decides the crew needs it and lists it here.
  */
 export type CrewVisit = Pick<
 	QuoteRequest,
-	'id' | 'preferred_date' | 'preferred_window' | 'address' | 'zip' | 'stories' | 'window_count' | 'service_type' | 'add_ons' | 'notes'
-> & { first_name: string; status: 'confirmed' | 'done' };
+	| 'id'
+	| 'preferred_date'
+	| 'preferred_window'
+	| 'name'
+	| 'phone'
+	| 'address'
+	| 'zip'
+	| 'stories'
+	| 'window_count'
+	| 'service_type'
+	| 'add_ons'
+	| 'quoted_price'
+	| 'notes'
+> & { status: 'confirmed' | 'done' };
 
 export function crewView(r: QuoteRequest): CrewVisit {
 	return {
 		id: r.id,
 		preferred_date: r.preferred_date,
 		preferred_window: r.preferred_window,
-		first_name: r.name.trim().split(/\s+/)[0] ?? '',
+		name: r.name,
+		phone: r.phone,
 		address: r.address,
 		zip: r.zip,
 		stories: r.stories,
 		window_count: r.window_count,
 		service_type: r.service_type,
 		add_ons: r.add_ons,
+		quoted_price: r.quoted_price,
 		notes: r.notes,
 		status: r.status === 'done' ? 'done' : 'confirmed'
 	};
 }
 
-/** The crew's list: confirmed and finished visits for `today` and the day after, mornings first. */
-export function crewVisits(requests: QuoteRequest[], today: string, tomorrow: string): CrewVisit[] {
+/**
+ * The crew's list: confirmed and finished visits for `today` and the day after, mornings first. With `since`, also
+ * the confirmed visits from that day up to yesterday that nobody marked done, so a missed tap can still be made.
+ */
+export function crewVisits(requests: QuoteRequest[], today: string, tomorrow: string, since?: string): CrewVisit[] {
 	return requests
-		.filter((r) => (r.status === 'confirmed' || r.status === 'done') && (r.preferred_date === today || r.preferred_date === tomorrow))
+		.filter(
+			(r) =>
+				((r.status === 'confirmed' || r.status === 'done') && (r.preferred_date === today || r.preferred_date === tomorrow)) ||
+				(!!since && r.status === 'confirmed' && r.preferred_date >= since && r.preferred_date < today)
+		)
 		.sort(
 			(a, b) =>
 				a.preferred_date.localeCompare(b.preferred_date) ||
