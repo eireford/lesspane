@@ -53,7 +53,7 @@
 		{
 			icon: 'hand',
 			title: 'A back-office assistant that asks before it sends',
-			text: `Claude works through a sandbox of made-up messages, visits, invoices, payments and expenses with 21 tools. It files and drafts on its own; every email, booking, reschedule and invoice waits for the owner's approval. Prices come only from the pricing code, outside text is treated as untrusted, and evals check it against a planted injection email.`
+			text: `Claude works through a sandbox of made-up messages, visits, invoices, payments and expenses with 23 tools. It files and drafts on its own; every email, booking, reschedule and invoice waits for the owner's approval. Prices come only from the pricing code, outside text is treated as untrusted, and evals check it against a planted injection email.`
 		},
 		{
 			icon: 'send',

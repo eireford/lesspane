@@ -20,11 +20,17 @@ Showcase mode only: the page and `/api/ops` return 404 when `business.showcase.e
   orders), more messages, visits, invoices, bank payments, expenses or a forecast. "Next day" moves the calendar on
   (booked visits in the past become done). Nothing is ever real.
 - **Assistant** (`agent.ts`, `tools.ts`): Claude (`opsDemo.model`, adaptive thinking at `opsDemo.effort`) in the
-  Anthropic TypeScript SDK's tool runner, with 21 tools in three trust levels:
+  Anthropic TypeScript SDK's tool runner, with 23 tools in three trust levels:
   - *read*: overview, inbox, messages, customers, records, service area, quotes, weather, free slots;
   - *change* (private, reversible bookkeeping it does itself): triage, archive, save customers and leads, draft
     invoices, match payments, file expenses;
-  - *propose* (waits for the owner): emails, bookings, reschedules, sending invoices, payment reminders.
+  - *propose* (waits for the owner): emails, bookings, reschedules, sending invoices, payment reminders, review
+    requests and public replies to reviews.
+  A review request is for a visit done in the last `opsDemo.reviewRequestDays` days, once per visit, for every
+  customer alike; the tool refuses text that offers anything in return and adds the review link itself
+  (`opsDemo.reviewUrl`, a sample link). A public reply is refused if it has a price or a phone number. In the demo an
+  approved reply goes to the outbox; posting to a real Google Business Profile would need Google's Business
+  Profile API, which this demo does not call.
   It cannot send, delete, refund, change a price or move money. Every price comes from `computeQuote`. A free
   re-clean under the guarantee is a booking at $0 and needs a finished visit in the last three days.
 - **Approval queue** (`decide` in `tools.ts`): the only way anything leaves. Approving applies the change (books

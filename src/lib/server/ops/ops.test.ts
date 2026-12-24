@@ -87,7 +87,7 @@ describe('synthetic data', () => {
 describe('tools', () => {
 	it('has no way to send, delete, refund or pay', () => {
 		const names = new Workspace(busy(), 'r1').tools().map((t) => t.name);
-		expect(names).toHaveLength(21);
+		expect(names).toHaveLength(23);
 		expect(names.filter((n) => /^send|delete|refund|transfer|mark_paid|^pay/.test(n))).toEqual([]);
 	});
 
@@ -143,6 +143,45 @@ describe('tools', () => {
 		const inv = JSON.parse(String(await call(ws, 'draft_invoice', { visit_ids: [v.id] })));
 		expect(inv.total).toBe(computeQuote(v.home).total);
 		expect(await fails(call(ws, 'draft_invoice', { visit_ids: [v.id] }))).toMatch(/already billed/);
+	});
+
+	it('asks for a review once per finished visit, with the link added and nothing offered', async () => {
+		const sb = busy();
+		const ws = new Workspace(sb, 'r1');
+		const done = sb.visits.find((x) => x.status === 'done' && x.date >= addDays(TODAY, -opsDemo.reviewRequestDays))!;
+		const old = sb.visits.find((x) => x.status === 'done' && x.date < addDays(TODAY, -opsDemo.reviewRequestDays));
+		const booked = sb.visits.find((x) => x.status === 'booked')!;
+		expect(await fails(call(ws, 'propose_review_request', { visit_id: booked.id, body: 'How did we do?' }))).toMatch(/isn't done/);
+		if (old) expect(await fails(call(ws, 'propose_review_request', { visit_id: old.id, body: 'How did we do?' }))).toMatch(/too late/);
+		for (const body of ['Leave a review for 10% off next time.', 'A review gets you a free screen wash.', 'We will send a $5 gift card.']) {
+			expect(await fails(call(ws, 'propose_review_request', { visit_id: done.id, body }))).toMatch(/anything in return/);
+		}
+		expect(await fails(call(ws, 'propose_review_request', { visit_id: done.id, body: 'Review us at https://example.org/x' }))).toMatch(/link is added/);
+		await call(ws, 'propose_review_request', { visit_id: done.id, body: 'Thanks for having us. Feel free to say how the streak-free finish held up.' });
+		const a = sb.approvals.at(-1)!;
+		expect([a.kind, a.status, a.visit_id]).toEqual(['review_request', 'pending', done.id]);
+		expect(a.body.endsWith(`Leave a review: ${opsDemo.reviewUrl}`)).toBe(true);
+		expect(await fails(call(ws, 'propose_review_request', { visit_id: done.id, body: 'Again?' }))).toMatch(/already has/);
+		decide(sb, a.id, true);
+		expect(done.review_asked).toBe(true);
+		expect(await fails(call(ws, 'propose_review_request', { visit_id: done.id, body: 'Again?' }))).toMatch(/already has/);
+	});
+
+	it('drafts a public reply only to a review, once, with no price or phone number', async () => {
+		const sb = busy();
+		const ws = new Workspace(sb, 'r1');
+		const review = sb.messages.find((x) => x.template === 'review-low')!;
+		const email = sb.messages.find((x) => x.template === 'streaks')!;
+		expect([review.channel, review.rating, kpis(sb).reviews_to_answer]).toEqual(['review', 2, 1]);
+		expect(await fails(call(ws, 'propose_review_reply', { message_id: email.id, body: 'Thanks', reason: 'x' }))).toMatch(/not a review/);
+		expect(await fails(call(ws, 'propose_review_reply', { message_id: review.id, body: 'Sorry. We refunded your $240.', reason: 'x' }))).toMatch(/price/);
+		expect(await fails(call(ws, 'propose_review_reply', { message_id: review.id, body: 'Call us on 410 555 0142.', reason: 'x' }))).toMatch(/phone/);
+		await call(ws, 'propose_review_reply', { message_id: review.id, body: 'We are sorry we were late and did not call. Please email hello@lesspane.com.', reason: 'Critical review' });
+		const a = sb.approvals.at(-1)!;
+		expect([a.kind, a.to, sb.outbox.length]).toEqual(['review_reply', 'Public, on the review', 0]);
+		expect(await fails(call(ws, 'propose_review_reply', { message_id: review.id, body: 'Again', reason: 'x' }))).toMatch(/already has/);
+		decide(sb, a.id, true);
+		expect([review.replied, kpis(sb).reviews_to_answer, sb.outbox.length]).toEqual([true, 0, 1]);
 	});
 
 	it('gives a suspicious message no reply', async () => {

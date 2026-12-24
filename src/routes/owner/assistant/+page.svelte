@@ -18,6 +18,7 @@
 	const GENERATE: { kind: string; label: string }[] = [
 		{ kind: 'busy-morning', label: 'A busy morning' },
 		{ kind: 'messages', label: 'New messages' },
+		{ kind: 'reviews', label: 'Reviews' },
 		{ kind: 'visits', label: 'Visits' },
 		{ kind: 'invoices', label: 'Invoices' },
 		{ kind: 'payments', label: 'Bank payments' },
@@ -89,7 +90,9 @@
 		booking: 'Booking',
 		reschedule: 'Reschedule',
 		send_invoice: 'Send invoice',
-		payment_reminder: 'Payment reminder'
+		payment_reminder: 'Payment reminder',
+		review_request: 'Review request',
+		review_reply: 'Public reply to a review'
 	};
 
 	async function call(path: string, body?: unknown): Promise<View> {
@@ -251,8 +254,8 @@
 		<section class="card start" aria-labelledby="start-h">
 			<h2 id="start-h"><Icon name="sun" size={20} /> Start here</h2>
 			<p>
-				One click fills the sandbox with a busy morning (a quote request, a complaint about streaks, a voicemail, unpaid invoices and an
-				email that tries to give the assistant orders) and sets the assistant to work on it. It takes about a minute.
+				One click fills the sandbox with a busy morning (a quote request, a complaint about streaks, a voicemail, a two-star review, unpaid
+				invoices and an email that tries to give the assistant orders) and sets the assistant to work on it. It takes about a minute.
 			</p>
 			<button type="button" class="btn" disabled={!!busy} onclick={start}>
 				<Icon name="sparkle" size={20} />
@@ -283,6 +286,7 @@
 	<dl class="stats">
 		<div class:hot={k.new_messages > 0}><dt>New messages</dt><dd>{k.new_messages}</dd></div>
 		<div class:hot={k.pending_approvals > 0}><dt>Waiting for you</dt><dd>{k.pending_approvals}</dd></div>
+		<div class:hot={k.reviews_to_answer > 0}><dt>Reviews to answer</dt><dd>{k.reviews_to_answer}</dd></div>
 		<div class:warn={k.visits_at_risk > 0}><dt>Visits at risk</dt><dd>{k.visits_at_risk}</dd></div>
 		<div><dt>Not billed</dt><dd>{formatUsd(k.unbilled_amount)}</dd></div>
 		<div class:warn={k.overdue_count > 0}><dt>Overdue</dt><dd>{formatUsd(k.overdue_amount)}</dd></div>
@@ -396,7 +400,7 @@
 			{#each sb.messages.slice().sort((a, b) => b.received.localeCompare(a.received)) as m (m.id)}
 				<details class="rec" class:dim={m.status === 'archived'}>
 					<summary>
-						<span class="tag">{m.status}{m.triage?.suspicious ? ' · suspicious' : ''}</span>
+						<span class="tag">{m.status}{m.triage?.suspicious ? ' · suspicious' : ''}{m.replied ? ' · replied' : ''}</span>
 						<strong>{m.subject}</strong>
 						<small>{m.from_name} · {m.channel} · {time(m.received)}</small>
 					</summary>
@@ -507,6 +511,7 @@
 	<ul>
 		<li>Three kinds of tools: reading records, private bookkeeping it can do itself, and proposals that wait for you.</li>
 		<li>It can't send, delete, refund or change a price. Every price comes from the same price list as the quote page.</li>
+		<li>Every finished visit gets the same review request, with nothing offered in return, and a reply to a review is only posted when you approve it.</li>
 		<li>Emails and voicemails are treated as untrusted. The sample inbox includes one that tries to give it orders.</li>
 		<li>Each run stops after {data.caps.maxSteps} model calls, and each visitor gets {data.caps.runsPerVisitor} runs a day.</li>
 	</ul>

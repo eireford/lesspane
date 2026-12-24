@@ -15,7 +15,7 @@ import { count, generate, seeded, type GenerateKind } from './synth.ts';
 import { decide } from './tools.ts';
 
 const SANDBOX_ID = /^sb_[A-Za-z0-9_-]{20,40}$/;
-const KINDS: GenerateKind[] = ['busy-morning', 'messages', 'visits', 'invoices', 'payments', 'expenses', 'forecast'];
+const KINDS: GenerateKind[] = ['busy-morning', 'messages', 'reviews', 'visits', 'invoices', 'payments', 'expenses', 'forecast'];
 const LEASE_SECONDS = opsDemo.runSeconds + 60;
 const perMinute = new ChatLimits(opsDemo.requestsPerMinute, Number.POSITIVE_INFINITY);
 
