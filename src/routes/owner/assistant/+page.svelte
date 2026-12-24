@@ -362,7 +362,7 @@
 					<p class="small">{day(a.date)}, {a.window ? timeWindowLabels[a.window] : ''}{a.price !== undefined ? ` · ${formatUsd(a.price)}` : ''}</p>
 				{/if}
 				<p class="small head">To: {a.to} · {a.subject}</p>
-				<label class="visually-hidden" for="body-{a.id}">Email to {a.to}</label>
+				<label class="visually-hidden" for="body-{a.id}">{a.kind === 'review_reply' ? a.subject : `Email to ${a.to}`}</label>
 				<textarea id="body-{a.id}" rows="7" value={edits[a.id] ?? a.body} oninput={(e) => (edits[a.id] = e.currentTarget.value)} disabled={working}></textarea>
 				<div class="row">
 					<button type="button" class="btn" disabled={!!busy || working} onclick={() => decide(a, 'approve')}>
