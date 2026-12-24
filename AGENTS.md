@@ -7,6 +7,13 @@ This is part of Eire Ford's job search, kept as a working showcase. The plan, th
 shared by every project are in the hub one folder up (`../AGENTS.md`, `../docs/`). Read `../docs/status.md` first.
 Naming, build and deploy rules come from `../docs/conventions.md`.
 
+## Themes
+
+This project shares lessons with the other projects through the theme files in `../hireeire/docs/themes/`. Its themes:
+`agent-safety.md` (agent safety), `ai-evaluation.md` (AI evaluation), `sensitive-data.md` (sensitive data),
+`ai-built-delivery.md` (AI-built delivery). Read them before you start. If the work teaches something another project
+could use, add one dated line to that theme's lessons.
+
 ## Commands
 
 - `npm run dev`: dev server on http://localhost:5173 (file storage, emails to console)
