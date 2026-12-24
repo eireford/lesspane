@@ -11,8 +11,9 @@ Naming, build and deploy rules come from `../docs/conventions.md`.
 
 This project shares lessons with the other projects through the theme files in `../hireeire/docs/themes/`. Its themes:
 `agent-safety.md` (agent safety), `ai-evaluation.md` (AI evaluation), `sensitive-data.md` (sensitive data),
-`ai-built-delivery.md` (AI-built delivery). Read them before you start. If the work teaches something another project
-could use, add one dated line to that theme's lessons.
+`ai-built-delivery.md` (AI-built delivery), `client-work.md` (client work), `identity-security.md` (identity and
+security). Read them before you start. If the work teaches something another project could use, add one dated line to
+that theme's lessons.
 
 ## Commands
 
