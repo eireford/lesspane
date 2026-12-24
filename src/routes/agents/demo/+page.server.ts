@@ -11,7 +11,7 @@ export const load: PageServerLoad = ({ url }) => ({
 		source: business.showcase.sourceUrl,
 		plan: `${business.showcase.sourceUrl}/blob/main/docs/agent-ordering-plan.md`,
 		evals: business.showcase.evalsUrl,
-		agentSuite: `${business.showcase.evalsUrl}/blob/main/suites/lesspane-agent.yaml`,
+		agentSuite: `${business.showcase.evalsUrl}/blob/main/evals/test_lesspane_agent.py`,
 		builtBy: business.showcase.builtBy,
 		builtByUrl: business.showcase.builtByUrl,
 		practice: business.showcase.practice
