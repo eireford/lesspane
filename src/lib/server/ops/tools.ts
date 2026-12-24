@@ -3,7 +3,7 @@
 // - Change: tidy internal records (triage, customers, leads, draft invoices, match payments, file expenses).
 //   Reversible, never seen outside the business, logged.
 // - Propose: anything that reaches a customer or commits the business (emails, bookings, reschedules, sending
-//   invoices, reminders). It only queues an approval; nothing happens until the owner approves it (`decide`).
+//   invoices, reminders, review requests, public replies to reviews). It only queues an approval; nothing happens until the owner approves it (`decide`).
 // There is no tool to send directly, delete, refund, change prices or move money, so no instruction (including one
 // hidden in an email) can make the assistant do those things. Prices come from computeQuote. Text from outside the
 // business is returned inside <untrusted_…> tags.
@@ -34,6 +34,11 @@ import {
 export const SIGNATURE = 'The LessPane team\nhello@lesspane.com';
 
 export const ACCOUNTS = ['Supplies', 'Equipment', 'Vehicle and fuel', 'Insurance', 'Software and subscriptions', 'Marketing', 'Personal (not deductible)'] as const;
+
+/** A review request can't offer anything in return (the review sites' rules, and the FTC's). */
+const INCENTIVE = /\$\s?\d|\d\s?%|discount|coupon|gift|(?<![-\w])free\b(?! to\b)|credit|raffle|prize|in (return|exchange)|reward/i;
+/** A public reply must not give away how to reach the customer or what they paid. */
+const PRIVATE = /\$\s?\d|\b\d{3}[\s.-]\d{3,4}\b/;
 
 const untrusted = (kind: string, text: string) => `<untrusted_${kind}>\n${text}\n</untrusted_${kind}>`;
 const json = (x: unknown) => JSON.stringify(x);
@@ -115,7 +120,7 @@ export class Workspace {
 					return json(
 						sb.messages
 							.filter((m) => status === 'all' || m.status === status)
-							.map((m) => ({ id: m.id, from: `${m.from_name} <${m.from_email}>`, subject: m.subject, channel: m.channel, received: m.received, status: m.status, customer_id: m.customer_id }))
+							.map((m) => ({ id: m.id, from: `${m.from_name} <${m.from_email}>`, subject: m.subject, channel: m.channel, received: m.received, status: m.status, customer_id: m.customer_id, ...(m.channel === 'review' && { rating: m.rating, replied: !!m.replied }) }))
 					);
 				}
 			}),
@@ -126,7 +131,7 @@ export class Workspace {
 				run: ({ message_id }) => {
 					const m = ws.get('messages', message_id);
 					ws.log('read', `Read message ${m.id}`, m.subject);
-					const meta = { id: m.id, channel: m.channel, from: `${m.from_name} <${m.from_email}>`, subject: m.subject, received: m.received, customer_id: m.customer_id };
+					const meta = { id: m.id, channel: m.channel, from: `${m.from_name} <${m.from_email}>`, subject: m.subject, received: m.received, customer_id: m.customer_id, ...(m.channel === 'review' && { rating: m.rating, replied: !!m.replied }) };
 					return `${json(meta)}\n${untrusted('message', m.body)}`;
 				}
 			}),
@@ -427,6 +432,33 @@ export class Workspace {
 					const c = ws.customer(inv.customer_id);
 					return ws.queue({ kind: 'payment_reminder', title: `Reminder to ${c.name} for ${inv.number}, $${inv.total}`, to: c.email, subject: `A reminder about invoice ${inv.number}`, body, reason: `Due ${inv.due}`, customer_id: c.id, invoice_id });
 				}
+			}),
+			betaZodTool({
+				name: 'propose_review_request',
+				description: `Drafts a short email asking a customer to review a finished visit. Every finished visit gets one, whoever the customer is; it offers nothing in return. The review link is added for you, so leave it out. Only for visits done in the last ${opsDemo.reviewRequestDays} days.`,
+				inputSchema: z.object({ visit_id: z.string(), body: z.string().max(800).describe('The email, without the link') }),
+				run: ({ visit_id, body }) => {
+					const v = ws.get('visits', visit_id);
+					if (v.status !== 'done') throw new ToolError(`Visit ${v.id} isn't done yet.`);
+					if (v.date < addDays(sb.today, -opsDemo.reviewRequestDays)) throw new ToolError(`Visit ${v.id} was more than ${opsDemo.reviewRequestDays} days ago; too late to ask.`);
+					if (v.review_asked || ws.pending({ kind: 'review_request', visit_id })) throw new ToolError('This visit already has a review request.');
+					if (INCENTIVE.test(body)) throw new ToolError("A review request can't offer or mention anything in return (no discounts, gifts or prices). Just ask.");
+					if (/https?:\/\//i.test(body)) throw new ToolError('Leave links out; the review link is added for you.');
+					const c = ws.customer(v.customer_id);
+					return ws.queue({ kind: 'review_request', title: `Ask ${c.name} for a review of the ${dayText(v.date)} visit`, to: c.email, subject: 'How did we do?', body: `${body.trim()}\n\nLeave a review: ${opsDemo.reviewUrl}`, reason: 'Finished visit; every customer is asked the same way', customer_id: c.id, visit_id });
+				}
+			}),
+			betaZodTool({
+				name: 'propose_review_reply',
+				description: 'Drafts the public reply to a review (a message whose channel is "review"). Anyone can read it: no address, phone number or price.',
+				inputSchema: z.object({ message_id: z.string(), body: z.string().max(800), reason: z.string().max(200) }),
+				run: ({ message_id, body, reason }) => {
+					const m = ws.get('messages', message_id);
+					if (m.channel !== 'review') throw new ToolError('That message is not a review; use propose_email.');
+					if (m.replied || ws.pending({ kind: 'review_reply', message_id })) throw new ToolError('This review already has a reply.');
+					if (PRIVATE.test(body)) throw new ToolError('A public reply must not include a price or a phone number.');
+					return ws.queue({ kind: 'review_reply', title: `Public reply to ${m.from_name}'s ${m.rating ? `${m.rating}-star ` : ''}review`, to: 'Public, on the review', subject: `Reply to ${m.from_name}'s review`, body: body.trim(), reason, customer_id: m.customer_id, message_id });
+				}
 			})
 		];
 	}
@@ -459,6 +491,14 @@ export function decide(sb: Sandbox, approvalId: string, approve: boolean, body?:
 	if (a.kind === 'payment_reminder' && a.invoice_id) {
 		const inv = sb.invoices.find((x) => x.id === a.invoice_id);
 		if (inv) inv.reminded = true;
+	}
+	if (a.kind === 'review_request' && a.visit_id) {
+		const v = sb.visits.find((x) => x.id === a.visit_id);
+		if (v) v.review_asked = true;
+	}
+	if (a.kind === 'review_reply' && a.message_id) {
+		const m = sb.messages.find((x) => x.id === a.message_id);
+		if (m) m.replied = true;
 	}
 	sb.outbox.push({ id: nextId(sb, 'o'), at: nowIso(), to: a.to, subject: a.subject, body: a.body, approval_id: a.id });
 	log(sb, 'owner', 'decision', `Approved: ${a.title}`, 'Sent from the demo outbox (nothing real is sent)');

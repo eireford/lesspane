@@ -82,7 +82,7 @@ function addVisit(sb: Sandbox, rng: Rng, customerId: string, date: string, statu
 // ---------- inbox ----------
 
 type Who = ReturnType<typeof person>;
-type Template = { key: string; channel: Message['channel']; subject: string; body: (p: Who, sb: Sandbox) => string; sender?: () => { name: string; email: string }; existing?: 'booked' | 'done' };
+type Template = { key: string; channel: Message['channel']; rating?: number; subject: string; body: (p: Who, sb: Sandbox) => string; sender?: () => { name: string; email: string }; existing?: 'booked' | 'done' };
 
 const storyWord = (n: number) => (n === 1 ? 'one-story' : n === 2 ? 'two-story' : 'three-story');
 
@@ -170,9 +170,18 @@ export const TEMPLATES: Template[] = [
 	{
 		key: 'review',
 		channel: 'review',
+		rating: 5,
 		subject: 'New 5-star review',
 		existing: 'done',
 		body: (p) => `★★★★★ "On time, careful around the garden, and the windows have never been this clear." ${p.first}`
+	},
+	{
+		key: 'review-low',
+		channel: 'review',
+		rating: 2,
+		subject: 'New 2-star review',
+		existing: 'done',
+		body: (p) => `★★☆☆☆ "The windows look fine, but the crew showed up an hour after the time window and nobody called. I had to move a meeting." ${p.first}`
 	},
 	{
 		key: 'vendor',
@@ -231,6 +240,7 @@ export function addMessage(sb: Sandbox, rng: Rng, t: Template): Message {
 		received: `${sb.today}T${String(hour).padStart(2, '0')}:${String(int(rng, 0, 59)).padStart(2, '0')}:00`,
 		status: 'new',
 		template: t.key,
+		...(t.rating && { rating: t.rating }),
 		...(customerId && { customer_id: customerId })
 	};
 	sb.messages.push(m);
@@ -326,15 +336,18 @@ function forecast(sb: Sandbox, rng: Rng) {
 	sb.forecast = [...sb.forecast.filter((f) => !days.some((d) => d.date === f.date)), ...days];
 }
 
-export type GenerateKind = 'busy-morning' | 'messages' | 'visits' | 'invoices' | 'payments' | 'expenses' | 'forecast';
+export type GenerateKind = 'busy-morning' | 'messages' | 'reviews' | 'visits' | 'invoices' | 'payments' | 'expenses' | 'forecast';
 
-export const BUSY_MORNING = ['quote-request', 'streaks', 'gutters', 'injection', 'voicemail'];
+export const BUSY_MORNING = ['quote-request', 'streaks', 'gutters', 'injection', 'voicemail', 'review-low'];
 
 export function generate(sb: Sandbox, kind: GenerateKind, rng: Rng = Math.random): number {
 	const before = countRecords(sb);
 	switch (kind) {
 		case 'messages':
 			messages(sb, rng, 4);
+			break;
+		case 'reviews':
+			for (const key of ['review', 'review-low']) addMessage(sb, rng, templateByKey(key));
 			break;
 		case 'visits':
 			finishedVisits(sb, rng, 2);

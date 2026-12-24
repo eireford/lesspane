@@ -47,8 +47,8 @@ Naming, build and deploy rules come from `../docs/conventions.md`.
   hand, update that maker's `checked` line (and the test that guards it), and recheck the setup steps against the
   maker's help page now and then: their menus change.
 - The back-office assistant demo (`/owner/assistant`, `src/lib/server/ops/`, `/api/ops`, showcase only): Claude
-  runs a sandbox of made-up records through 21 tools; anything that reaches a customer goes through the approval
-  queue. Prices only from `computeQuote`; outside text is untrusted. Run `npm run evals:ops` (real Claude, about
+  runs a sandbox of made-up records through 23 tools; anything that reaches a customer goes through the approval
+  queue, including review requests and public replies to reviews (the review link is `opsDemo.reviewUrl`, a sample). Prices only from `computeQuote`; outside text is untrusted. Run `npm run evals:ops` (real Claude, about
   $0.25) when the prompt, tools or model change. Design: `docs/operations-demo.md`.
 - Limit alerts (`src/lib/server/alerts.ts`): call `limitReached(kind)` wherever a limit refuses a request. It logs a
   `limit-events` line every time and, the first time each limit is reached on a UTC day, emails the owner

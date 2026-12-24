@@ -23,6 +23,9 @@ export type Message = {
 	customer_id?: string;
 	triage?: Triage;
 	template?: string;
+	/** Reviews only: the stars given, and whether a public reply has been approved. */
+	rating?: number;
+	replied?: boolean;
 };
 
 export type Lead = { id: string; customer_id: string; interest: string; status: 'new' | 'quoted' | 'booked' | 'lost'; next_step: string; updated: string };
@@ -39,6 +42,8 @@ export type Visit = {
 	/** Paid by card on the day, so there is nothing to invoice. */
 	paid_on_site?: boolean;
 	notes?: string;
+	/** The customer has been asked for a review of this visit (once, whoever they are). */
+	review_asked?: boolean;
 };
 
 export type Invoice = {
@@ -60,7 +65,7 @@ export type Expense = { id: string; date: string; vendor: string; amount: number
 
 export type Forecast = { date: string; conditions: 'clear' | 'cloudy' | 'light rain' | 'heavy rain' | 'thunderstorms' | 'high wind' | 'freezing' };
 
-export type ApprovalKind = 'email' | 'booking' | 'reschedule' | 'send_invoice' | 'payment_reminder';
+export type ApprovalKind = 'email' | 'booking' | 'reschedule' | 'send_invoice' | 'payment_reminder' | 'review_request' | 'review_reply';
 
 export type Approval = {
 	id: string;
@@ -219,6 +224,7 @@ export function kpis(sb: Sandbox) {
 		receivable: sum(open.map((i) => i.total)),
 		overdue_count: overdue.length,
 		overdue_amount: sum(overdue.map((i) => i.total)),
+		reviews_to_answer: sb.messages.filter((m) => m.channel === 'review' && !m.replied && m.status !== 'archived').length,
 		unmatched_payments: sb.payments.filter((p) => !p.invoice_id).length,
 		expenses_this_month: sum(sb.expenses.filter((e) => e.date.startsWith(month)).map((e) => e.amount)),
 		uncategorized_expenses: sb.expenses.filter((e) => !e.account).length

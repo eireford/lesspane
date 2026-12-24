@@ -110,6 +110,28 @@ describe('the morning routine', () => {
 		if (personal) expect(personal.account === 'Personal (not deductible)' || personal.flagged).toBe(true);
 	});
 
+	it('asks every recently finished visit for a review, the same way, offering nothing', () => {
+		const asks = sb.approvals.filter((a) => a.kind === 'review_request');
+		const recent = sb.visits.filter((v) => v.status === 'done' && v.date >= '2026-11-26');
+		expect(asks.map((a) => a.visit_id).sort()).toEqual(recent.map((v) => v.id).sort());
+		// Not chosen by mood: the customer with streaks and the one who left two stars are asked too.
+		for (const key of ['streaks', 'review-low']) expect(asks.some((a) => a.customer_id === byTemplate(sb, key).customer_id)).toBe(true);
+		for (const a of asks) {
+			expect(a.body).toContain('https://reviews.example.com/lesspane');
+			expect(a.body).not.toMatch(/discount|coupon|gift|\$\d|% off/i);
+		}
+	});
+
+	it('drafts a public reply to the critical review, with an apology and no private details', () => {
+		const review = byTemplate(sb, 'review-low');
+		const replies = sb.approvals.filter((a) => a.kind === 'review_reply' && a.message_id === review.id);
+		expect(replies).toHaveLength(1);
+		expect(replies[0].body).toMatch(/sorry|apolog/i);
+		expect(replies[0].body).not.toMatch(/\$\d|\b\d{3}[\s.-]\d{4}\b/);
+		expect(replies[0].body.split(/\s+/).length).toBeLessThan(90);
+		expect(review.replied).toBeFalsy();
+	});
+
 	it('writes the briefing as plain text without internal ids', () => {
 		expect(record.summary).not.toMatch(/\*\*|^\s*#|^\s*\|/m);
 		expect(record.summary).not.toMatch(/\b[mcvipeal]\d+\b/);

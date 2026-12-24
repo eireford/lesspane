@@ -149,7 +149,11 @@ export const opsDemo = {
 	/** Visits the crew can do in each time window on one day. ASSUMED for the demo. */
 	visitsPerWindow: 1,
 	/** Days after the visit before an unpaid invoice counts as overdue. ASSUMED for the demo. */
-	paymentDays: 7
+	paymentDays: 7,
+	/** Where customers leave a review. A SAMPLE link for the demo: the real one is the business's Google review link. */
+	reviewUrl: 'https://reviews.example.com/lesspane',
+	/** A review request goes out within this many days of the visit. ASSUMED for the demo. */
+	reviewRequestDays: 7
 };
 
 // ---------- Outside AI agents ----------
