@@ -10,7 +10,7 @@ const toolNames = [...readFileSync('src/lib/server/agent-api.ts', 'utf8').matchA
 
 describe('the conversations', () => {
 	it('only call tools LessPane has', () => {
-		expect(toolNames).toHaveLength(7);
+		expect(toolNames).toHaveLength(8);
 		for (const s of scenarios) for (const step of s.steps) if (step.kind === 'call') expect(toolNames).toContain(step.tool);
 	});
 

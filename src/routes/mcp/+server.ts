@@ -1,11 +1,11 @@
 import { json } from '@sveltejs/kit';
 import { business } from '#lib/config.ts';
 import { appVersion } from '#lib/version.ts';
-import { OrderError } from '#lib/server/orders.ts';
-import { agentInstructions, agentTools, allowAgentRequest, errorBody, runAgentTool, tooMany } from '#lib/server/agent-api.ts';
+import { OrderError, SignInNeeded } from '#lib/server/orders.ts';
+import { agentInstructions, agentTools, allowAgentRequest, errorBody, runAgentTool, signInResponse, signedIn, tooMany } from '#lib/server/agent-api.ts';
 import type { RequestHandler } from './$types';
 
-// The MCP server for outside AI agents (Streamable HTTP, stateless, no sign-in). Each POST is one JSON-RPC message
+// The MCP server for outside AI agents (Streamable HTTP, stateless; sign-in is optional: OAuth, src/lib/server/oauth.ts). Each POST is one JSON-RPC message
 // answered with one JSON response: no sessions, no server-sent events, no server-to-client requests. The tools are
 // the same operations as the HTTP API (agent-api.ts). See docs/agent-ordering-plan.md.
 
@@ -28,6 +28,9 @@ const tools = () =>
 
 export const POST: RequestHandler = async ({ request, url, getClientAddress }) => {
 	if (!allowAgentRequest(request, getClientAddress)) return tooMany();
+	// A token that doesn't check out is refused outright, so a signed-in app is never quietly treated as anonymous.
+	const who = signedIn(request, url.origin);
+	if (who.invalid) return signInResponse(url.origin, true);
 	const asked = request.headers.get('mcp-protocol-version');
 	if (asked && !VERSIONS.includes(asked)) return failure(null, -32600, `Unsupported MCP-Protocol-Version ${asked}.`, 400);
 
@@ -68,9 +71,11 @@ export const POST: RequestHandler = async ({ request, url, getClientAddress }) =
 			const args = (msg.params?.arguments ?? {}) as Record<string, unknown>;
 			const clientName = request.headers.get('user-agent') ?? '';
 			try {
-				const result = await runAgentTool(name, args, { origin: url.origin, client: `mcp ${clientName}`.trim() });
+				const result = await runAgentTool(name, args, { origin: url.origin, client: `mcp ${clientName}`.trim(), verified: who.verified });
 				return reply(msg.id, { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }], structuredContent: result, isError: false });
 			} catch (e) {
+				// A tool that needs sign-in answers 401 with the challenge: that is what starts an MCP client's OAuth flow.
+				if (e instanceof SignInNeeded) return signInResponse(url.origin, false);
 				if (!(e instanceof OrderError)) throw e;
 				// A refusal is a tool result the model can read and act on, not a protocol error.
 				const body = errorBody(e);

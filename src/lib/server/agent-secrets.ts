@@ -23,9 +23,9 @@ export function sign(purpose: string, payload: object): string {
 }
 
 /** The payload, or null when the value is malformed or its signature is wrong. */
-export function verify<T>(purpose: string, value: string): T | null {
+export function verify<T>(purpose: string, value: string, maxLength = 2000): T | null {
 	const [body, sig, extra] = value.split('.');
-	if (!body || !sig || extra !== undefined || value.length > 2000) return null;
+	if (!body || !sig || extra !== undefined || value.length > maxLength) return null;
 	const expected = mac(purpose, body);
 	const given = Buffer.from(sig, 'base64url');
 	if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;

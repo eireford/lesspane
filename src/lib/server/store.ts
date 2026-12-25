@@ -47,6 +47,8 @@ export type QuoteRequest = {
 	source?: RequestSource;
 	/** For agent requests: the agent's own name for itself ("Claude, Anthropic"), as sent. Never trusted. */
 	agent_name?: string;
+	/** True when the agent's app held a token its person approved from this booking's email address (oauth.ts). */
+	agent_verified?: boolean;
 	/** For agent requests: the client's User-Agent or MCP client name, for the owner and for abuse checks. */
 	agent_client?: string;
 	/** SHA-256 of the secret in the customer's confirm link (agent requests only; emailed, never given to the agent). */

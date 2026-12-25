@@ -31,7 +31,7 @@
 	</header>
 	{#if r.source === 'agent'}
 		<p class="via agent">
-			<span class="tag">AI agent</span> {r.agent_name || 'unnamed'}
+			<span class="tag">AI agent</span> {r.agent_name || 'unnamed'}{#if r.agent_verified} · <span title="The customer approved this app from the booking's email address">signed in by the customer</span>{/if}
 			{#if r.status === 'awaiting_customer'}
 				· waiting for the customer to confirm from their email
 			{:else if r.status === 'cancelled' && r.cancel_reason === 'declined'}

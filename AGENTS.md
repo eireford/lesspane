@@ -29,6 +29,8 @@ that theme's lessons.
   Google ID token from your gcloud sign-in; staging by default, `--prod` for lesspane.com. Read-only plus the
   screenshot test, customers masked. Design and rules: `docs/agent-admin.md`; the rules themselves are `AGENT_RULES`
   in `src/lib/server/admin-access.ts`.
+- `npm run smoke:oauth -- --url <built server> --log <its output>`: plays an app signing its person in to the MCP
+  server, end to end. Run it against the built server (`node --env-file=.env server.js`), not the dev server.
 - `npm run smoke:agent`: plays an outside AI agent over MCP and the HTTP API; needs the dev server running. Add
   `-- --book --log <file>` (the dev server's output) to book, confirm as the customer and cancel, locally only.
 
@@ -54,6 +56,10 @@ that theme's lessons.
   `/agents/demo` shows it to people; its content is in `src/lib/agent-demo.ts`. When someone tries an assistant by
   hand, update that maker's `checked` line (and the test that guards it), and recheck the setup steps against the
   maker's help page now and then: their menus change.
+- Agents may sign in (OAuth on `/mcp`, `src/lib/server/oauth.ts`, `docs/agent-identity.md`): optional, proves an
+  email address by a link sent to it, one hour, nothing stored but single-use marks. A signed-in agent books only
+  for that address, and the customer's emailed confirmation stays. The production entry is `server.js` (it lets
+  `POST /oauth/token` take a form from another origin; nothing else).
 - The back-office assistant demo (`/owner/assistant`, `src/lib/server/ops/`, `/api/ops`, showcase only): Claude
   runs a sandbox of made-up records through 23 tools; anything that reaches a customer goes through the approval
   queue, including review requests and public replies to reviews (the review link is `opsDemo.reviewUrl`, a sample). Prices only from `computeQuote`; outside text is untrusted. Run `npm run evals:ops` (real Claude, about
