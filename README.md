@@ -235,9 +235,9 @@ what happened in plain words. The owner's card shows it under a folded **History
 
 ## Operations basics
 
-- **Health:** `GET /healthz` answers `{ok, version, env}` and touches no storage. Uptime checks and the build read it.
+- **Health:** `GET /health` answers `{ok, version, env}` and touches no storage. Uptime checks and the build read it.
 - **After every deploy:** the build runs `scripts/deploy-check.mjs` against the service it just deployed: the
-  version and environment at `/healthz`, ten pages, the private pages refusing a stranger, the security headers,
+  version and environment at `/health`, ten pages, the private pages refusing a stranger, the security headers,
   and one price asked three ways (page, HTTP API, MCP) that must agree. It never books. By hand:
   `node scripts/deploy-check.mjs https://lesspane.net --env staging`.
 - **Reporting a security problem:** `/.well-known/security.txt` (RFC 9116; `src/lib/security-txt.ts`).
