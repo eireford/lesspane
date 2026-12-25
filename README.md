@@ -204,7 +204,7 @@ Design, threat model and runbook: [`docs/agent-admin.md`](docs/agent-admin.md).
   Firestore (`ops_usage`, hashed addresses, two-day expiry), with each instance's own count as the fallback
   (`SharedLimits` in `src/lib/server/assistant/limits.ts`).
 - **Keeping and deleting requests** (`src/lib/server/retention.ts`): a finished request (done or cancelled) is
-  deleted `retention.finishedMonths` (24, **proposed**, `src/lib/config.ts`) months after its visit day, checked
+  deleted `retention.finishedMonths` (24, `src/lib/config.ts`) months after its visit day, checked
   whenever the owner page loads, at most 50 a pass; open requests are never deleted by age. The owner can delete
   one finished request sooner from its card (**Delete…**, a tick and a button). Both remove the calendar event and
   log one line with the request's id and who deleted it, never the customer's details.

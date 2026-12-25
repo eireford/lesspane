@@ -108,8 +108,8 @@ export const serviceAreaZips = new Set([
 /**
  * How long a finished request is kept. A request that is done or cancelled is deleted, with the customer's
  * details, this many months after its visit day (`src/lib/server/retention.ts`); open requests are never deleted
- * by age. PROPOSED by an agent on 2026-12-24, not yet confirmed by Eire or the owner: two years covers a returning
- * yearly customer and a question about last year's job. The privacy page states the number from here.
+ * by age. Confirmed by Eire on 2026-12-24 ("deleting finished requests 24 months after the visit day is right").
+ * The privacy page states the number from here.
  */
 export const retention = {
 	finishedMonths: 24,
