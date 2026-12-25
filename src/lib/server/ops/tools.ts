@@ -98,6 +98,7 @@ export class Workspace {
 	}
 
 	tools() {
+		// eslint-disable-next-line @typescript-eslint/no-this-alias -- the tool callbacks below need the workspace
 		const ws = this;
 		const sb = this.sb;
 		return [

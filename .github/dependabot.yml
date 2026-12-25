@@ -1,0 +1,21 @@
+# Weekly pull requests for dependency updates, so versions move a little at a time and each move runs the checks.
+# Minor and patch updates come as one pull request per ecosystem; a major version comes on its own.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

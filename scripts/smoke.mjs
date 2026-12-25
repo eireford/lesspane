@@ -9,6 +9,7 @@
 //   npm run smoke -- --book                # also submit a booking (local file storage only)
 //   npm run smoke -- --chat                # also ask the chat assistant one question (a real Gemini call)
 //   npm run smoke -- --url https://lesspane.net --width 1280 --height 900
+//   npm run smoke -- --axe                 # also check each screen against WCAG 2 A and AA (axe-core)
 //
 // Uses only Node built-ins: Chromium is driven over the DevTools protocol with Node's WebSocket.
 
@@ -26,6 +27,7 @@ const { values: opts } = parseArgs({
 		scale: { type: 'string', default: '1' }, // device pixel ratio; 2 or 3 for sharp phone screenshots
 		book: { type: 'boolean', default: false },
 		chat: { type: 'boolean', default: false },
+		axe: { type: 'boolean', default: false },
 		chrome: { type: 'string', default: process.env.CHROME ?? '' }
 	}
 });
@@ -131,6 +133,22 @@ async function shot(name) {
 // ---------- Steps ----------
 
 const results = [];
+
+// Accessibility (--axe): after each step, axe-core checks the screen as it then stands against WCAG 2 A and AA.
+// One line per rule and page; the run fails at the end if there are any.
+const axeSource = opts.axe ? readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8') : '';
+const axeFindings = new Map();
+async function axeCheck(stepName) {
+	if (!(await js(`typeof window.axe === 'object'`))) await cmd('Runtime.evaluate', { expression: axeSource });
+	const found = await js(`axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } }).then((r) => ({
+		path: location.pathname,
+		violations: r.violations.map((v) => ({ id: v.id, help: v.help, nodes: v.nodes.length, first: v.nodes[0]?.target?.join(' ') ?? '' }))
+	}))`);
+	for (const v of found.violations) {
+		const key = `${found.path} ${v.id}`;
+		if (!axeFindings.has(key)) axeFindings.set(key, `${found.path} (${stepName}): ${v.id}, ${v.help}; ${v.nodes} element(s), first ${v.first}`);
+	}
+}
 function fail(msg) {
 	console.error(`✗ ${msg}`);
 	cleanup(1);
@@ -141,6 +159,7 @@ async function step(name, fn) {
 		results.push(name);
 		console.log(`✓ ${name}${note ? `  ${note}` : ''}`);
 		await shot(name.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+		if (opts.axe) await axeCheck(name);
 	} catch (e) {
 		await shot(`FAILED-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`).catch(() => {});
 		fail(`${name}: ${e.message}`);
@@ -250,7 +269,7 @@ await step('Use suggested counts and reach the summary', async () => {
 	expect((await title()) === 'Your estimate', `expected the summary, got "${await title()}"`);
 	const lines = await js(`[...document.querySelectorAll('.summary .lines li')].length`);
 	expect(lines === 5, `expected 5 summary lines (floors/sides + 3 sides + total), got ${lines}`);
-	return await js(`document.querySelector('.summary .total').textContent.trim().replace(/\s+/g, ' ')`);
+	return await js(`document.querySelector('.summary .total').textContent.trim().replace(/\\s+/g, ' ')`);
 });
 
 await step('Add two extras', async () => {
@@ -412,5 +431,6 @@ if (opts.chat) {
 }
 
 if (pageErrors.length) fail(`page errors:\n  ${pageErrors.join('\n  ')}`);
+if (axeFindings.size) fail(`accessibility (WCAG 2 A and AA):\n  ${[...axeFindings.values()].join('\n  ')}`);
 console.log(`\nAll ${results.length} steps passed.`);
 cleanup(0);

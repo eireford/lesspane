@@ -126,6 +126,7 @@ export function registerClient(body: unknown, now = Date.now()) {
 		throw new OAuthError('invalid_client_metadata', 'Only public clients are supported: token_endpoint_auth_method "none".');
 	}
 	// The name is the app's own claim. It is shown to the person as a claim, beside the address the code goes to.
+	// eslint-disable-next-line no-control-regex -- control characters are exactly what this strips from the name
 	const name = (typeof b.client_name === 'string' ? b.client_name : '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, MAX_NAME) || 'An unnamed app';
 	const client_id = sign('oauth-client', { n: name, r: uris, t: Math.floor(now / 1000) });
 	return {

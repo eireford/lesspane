@@ -181,15 +181,17 @@
 		font-size: 1.15rem;
 	}
 
+	/* Sundays stand back with a dashed edge and softer ink, not opacity: faded text fell below WCAG AA contrast. */
 	.day.sun {
-		opacity: 0.6;
+		border-style: dashed;
+		color: var(--ink-soft);
 	}
 
 	.day.on {
 		border-color: var(--ink);
 		background: var(--brand);
+		border-style: solid;
 		color: var(--brand-ink);
-		opacity: 1;
 	}
 
 	.day.on small {

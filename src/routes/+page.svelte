@@ -29,8 +29,10 @@
 <Seo path="/" title="LessPane · Window cleaning, priced in a minute" description="Get a window cleaning price in a minute and book online, no phone calls. A working demo of an instant-quote and booking app for Maryland's Eastern Shore." />
 <svelte:head>
 	<!-- What the business is, for search engines and AI agents (schema.org). -->
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own JSON, escaped by jsonLd -->
 	{@html jsonLd(structuredData(page.url.origin))}
 	<!-- Who built the app, while it's a showcase. -->
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own JSON, escaped by jsonLd -->
 	{#if appCredit(page.url.origin)}{@html jsonLd(appCredit(page.url.origin)!)}{/if}
 </svelte:head>
 

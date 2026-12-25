@@ -66,6 +66,7 @@
 	const groups = $derived.by(() => {
 		const run = data.run;
 		if (!run) return [];
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local map, built and read inside this function
 		const byPath = new Map<string, Shot[]>();
 		for (const s of run.shots) byPath.set(s.path, [...(byPath.get(s.path) ?? []), s]);
 		return [...byPath.values()]

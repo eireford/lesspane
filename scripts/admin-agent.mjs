@@ -136,6 +136,7 @@ switch (command) {
 		if (!final) fail('The test ended without a result.');
 		console.log(`${final.status}: ${final.shots.filter((s) => s.ok).length}/${final.shots.length}${final.message ? ` (${final.message})` : ''}`);
 		process.exit(final.status === 'passed' ? 0 : 1);
+		break;
 	}
 
 	case 'email': {
@@ -144,6 +145,7 @@ switch (command) {
 		const result = await res.json();
 		show(result);
 		process.exit(result.outcome === 'sent' ? 0 : 1);
+		break;
 	}
 
 	case 'get': {
