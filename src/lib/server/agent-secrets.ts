@@ -26,9 +26,13 @@ export function sign(purpose: string, payload: object): string {
 export function verify<T>(purpose: string, value: string, maxLength = 2000): T | null {
 	const [body, sig, extra] = value.split('.');
 	if (!body || !sig || extra !== undefined || value.length > maxLength) return null;
-	const expected = mac(purpose, body);
-	const given = Buffer.from(sig, 'base64url');
+	// Compared as text, against the one spelling this server would have written. Decoding first is lenient: base64url
+	// ignores stray characters and the padding bits of the last one, so several different strings decode to the same
+	// signature and all of them would pass. One value, one spelling.
+	const expected = Buffer.from(mac(purpose, body).toString('base64url'));
+	const given = Buffer.from(sig);
 	if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+	if (Buffer.from(body, 'base64url').toString('base64url') !== body) return null;
 	try {
 		return JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as T;
 	} catch {

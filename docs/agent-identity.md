@@ -46,7 +46,9 @@ Keeping the emailed confirmation for a signed-in agent is the cautious choice. T
   answer goes to. Redirect addresses must be https, or http on this computer, and must match what was registered.
 - **A bad token is refused outright** (401, `invalid_token`), even for a tool that needs none, so a signed-in app is
   never quietly treated as anonymous. A token made for another site (`aud`) is a bad token.
-- **Limits.** Three sign-in emails an hour per address (the page says the same thing either way, so it doesn't
+- **Limits.** Thirty sign-in emails an hour from the whole site (so it can't be used to mail a list of addresses;
+  the owner is alerted when it is reached), and an app's name may hold only letters, digits, spaces and a little
+  punctuation, so the email can't carry a stranger's link. Three sign-in emails an hour per address (the page says the same thing either way, so it doesn't
   reveal who has asked before); registration, the form and the token endpoint count toward the agents' limit.
 - **`server.js`.** SvelteKit refuses form posts from other origins before any route runs. OAuth's token request is
   exactly that, so the production entry relabels the content type for `POST /oauth/token` only. The endpoint uses no

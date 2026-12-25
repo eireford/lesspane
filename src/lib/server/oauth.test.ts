@@ -1,10 +1,12 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('$app/env/private', () => ({ SESSION_SECRET: 'test-secret-for-oauth' }));
+vi.mock('$app/env/private', () => ({ SESSION_SECRET: 'test-secret-for-oauth', STORAGE: 'file' }));
 
 const oauth = await import('./oauth.ts');
-const { sign } = await import('./agent-secrets.ts');
+const { sign, verify } = await import('./agent-secrets.ts');
+const http = await import('./oauth-http.ts');
+const { MemoryStore, setOpsStore } = await import('./ops/store.ts');
 
 // OAuth for the MCP server: each check that keeps one person's approval from being used by another app, for
 // another address, on another site, or twice.
@@ -72,7 +74,12 @@ describe('registering an app', () => {
 	});
 
 	it('strips markup and control characters from the name it will show a person', () => {
-		expect(register({ client_name: '<b>Bank</b>\nof You' }).client_name).toBe('bBank/bof You');
+		expect(register({ client_name: '<b>Bank</b>\nof You' }).client_name).toBe('b Bank b of You');
+		// It is emailed to whatever address was typed, so it can carry no link, address or domain of its own.
+		expect(register({ client_name: 'Claim your prize at https://win.example/now' }).client_name).toBe('Claim your prize at https win example now');
+		expect(register({ client_name: 'mail prizes@win.example' }).client_name).toBe('mail prizes win example');
+		expect(register({ client_name: 'Acme Inc. (beta)' }).client_name).toBe('Acme Inc. (beta)');
+		expect(register({ client_name: 'Café Assistant' }).client_name).toBe('Café Assistant');
 		expect(register({ client_name: '' }).client_name).toBe('An unnamed app');
 	});
 
@@ -190,5 +197,38 @@ describe('trading the code for a token', () => {
 		expect(oauth.readAccessToken(code, origin, now)).toBeNull();
 		expect(oauth.readAccessToken(clientId, origin, now)).toBeNull();
 		expect(oauth.readAccessToken(sign('oauth-code', { sub: 'pat@example.com', cn: 'x', aud: `${origin}/mcp`, scope: 'bookings', exp: now / 1000 + 100 }), origin, now)).toBeNull();
+	});
+});
+
+describe('signed values', () => {
+	it('have one spelling: no other string passes as the same value', () => {
+		const t = sign('oauth-access', { sub: 'pat@example.com' });
+		expect(verify('oauth-access', t)).toEqual({ sub: 'pat@example.com' });
+		const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+		// Every other last character, including those that differ only in the padding bits base64url ignores.
+		for (const ch of alphabet) if (ch !== t.at(-1)) expect(verify('oauth-access', t.slice(0, -1) + ch), ch).toBeNull();
+		// Characters a lenient decoder skips.
+		for (const extra of ['=', ' ', '\n', '!', '==']) {
+			expect(verify('oauth-access', t + extra), JSON.stringify(extra)).toBeNull();
+			expect(verify('oauth-access', t.replace('.', `${extra}.`)), JSON.stringify(extra)).toBeNull();
+		}
+		expect(verify('oauth-code', t)).toBeNull();
+	});
+});
+
+describe('sign-in emails', () => {
+	it('stop at three an hour for one address, and at a ceiling for the whole site', async () => {
+		setOpsStore(new MemoryStore());
+		const at = Date.parse('2026-12-25T10:00:00Z');
+		const one = [];
+		for (let i = 0; i < 4; i++) one.push(await http.allowSignInEmail('pat@example.com', at));
+		expect(one).toEqual([true, true, true, false]);
+		// A long list of other addresses, one email each: the site stops, whoever is asking.
+		let sent = 3;
+		for (let i = 0; i < 60; i++) if (await http.allowSignInEmail(`person${i}@example.com`, at)) sent++;
+		expect(sent).toBe(http.SIGN_IN_EMAILS_PER_HOUR_SITE);
+		// The next hour starts again.
+		expect(await http.allowSignInEmail('someone@example.com', at + 3_600_000)).toBe(true);
+		setOpsStore(null);
 	});
 });
