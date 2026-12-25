@@ -22,6 +22,9 @@
 			hour: 'numeric',
 			minute: '2-digit'
 		});
+
+	/** Who changed a request, as the history names them. */
+	const actorLabels = { customer: 'Customer', owner: 'Owner', crew: 'Crew', agent: 'AI agent', system: 'LessPane' } as const;
 </script>
 
 <article class="card request" class:waiting={r.status === 'awaiting_customer'} data-source={r.source ?? 'web'}>
@@ -63,6 +66,19 @@
 	{#if r.notes}<p class="muted">Notes: {r.notes}</p>{/if}
 	{#if r.status === 'done' && r.done_at}
 		<p class="via">Marked done on the crew page by {r.done_by === 'owner' || !r.done_by ? 'the owner' : r.done_by}, {received(r.done_at)}</p>
+	{/if}
+	{#if r.history?.length}
+		<details class="history">
+			<summary>History <span class="muted">({r.history.length})</span></summary>
+			<ol>
+				{#each r.history as h}
+					<li>
+						<time datetime={h.at}>{received(h.at)}</time>
+						<span><strong>{actorLabels[h.by]}</strong>{h.who ? ` (${h.who})` : ''}: {h.what}</span>
+					</li>
+				{/each}
+			</ol>
+		</details>
 	{/if}
 	<div class="controls">
 		{@render children?.()}
@@ -138,6 +154,45 @@
 	.status-cancelled {
 		background: #f2f4f7;
 		color: #475467;
+	}
+
+	/* Who changed what: folded shut, so the card stays as short as before. */
+	.history {
+		margin: 8px 0 0;
+		font-size: 0.88rem;
+	}
+
+	.history summary {
+		cursor: pointer;
+		color: var(--ink-soft);
+		min-height: 32px;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.history ol {
+		list-style: none;
+		margin: 4px 0 0;
+		padding: 0 0 0 10px;
+		border-left: 2px solid var(--line);
+	}
+
+	.history li {
+		display: grid;
+		grid-template-columns: 9.5em 1fr;
+		gap: 2px 10px;
+		padding: 3px 0;
+	}
+
+	.history time {
+		color: var(--ink-soft);
+	}
+
+	@media (max-width: 480px) {
+		.history li {
+			grid-template-columns: 1fr;
+		}
 	}
 
 	.controls {

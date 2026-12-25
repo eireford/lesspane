@@ -18,8 +18,10 @@ vi.mock('./store', async () => {
 			rows.push(record as QuoteRequest);
 			return { record, manageToken };
 		},
-		updateRequest: async (id: string, fields: Partial<QuoteRequest>) => {
-			Object.assign(rows.find((r) => r.id === id)!, fields);
+		updateRequest: async (id: string, fields: Partial<QuoteRequest>, change?: { by: string; who?: string; what: string }) => {
+			const row = rows.find((r) => r.id === id)!;
+			Object.assign(row, fields);
+			if (change) row.history = [...(row.history ?? []), { at: new Date().toISOString(), ...change } as NonNullable<QuoteRequest['history']>[number]];
 		},
 		getRequestByManageToken: async (t: string) => rows.find((r) => r.manage_hash === hash(t)) ?? null,
 		getRequestByConfirmToken: async (t: string) => rows.find((r) => r.confirm_hash === hash(t)) ?? null,
@@ -244,6 +246,35 @@ const rpc = async (body: object) =>
 		headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
 		body: JSON.stringify({ jsonrpc: '2.0', ...body })
 	});
+
+describe('the change history', () => {
+	const whats = (id: string) => (rows.find((r) => r.id === id)!.history ?? []).map((h) => `${h.by}: ${h.what}`);
+
+	it('names the customer for a confirmation, and LessPane for a lapse', async () => {
+		const a = await orders.requestBooking(booking(), ctx);
+		const id = rows[rows.length - 1].id;
+		await orders.confirmByCustomer(sent.agentRequest[sent.agentRequest.length - 1].confirmToken, ctx.origin);
+		expect(whats(id)).toEqual(["customer: Confirmed the assistant's request from their email"]);
+		expect(a.status).toBe('awaiting_customer');
+
+		await orders.requestBooking(booking({ email: 'late@example.com' }), ctx);
+		const stale = rows[rows.length - 1];
+		await orders.expireIfStale(stale, new Date(Date.now() + 49 * 3_600_000));
+		expect(whats(stale.id)[0]).toMatch(/^system: Lapsed/);
+	});
+
+	it('tells an agent holding the token apart from the customer on their own link', async () => {
+		const a = await orders.requestBooking(booking({ email: 'mover@example.com' }), ctx);
+		const id = rows[rows.length - 1].id;
+		await orders.rescheduleBooking(a.booking_token, { preferred_date: addDaysIso(day, 1), preferred_window: 'afternoon' }, ctx.origin, new Date(), { by: 'agent', who: ctx.client });
+		await orders.cancelBooking(a.booking_token, ctx.origin);
+		const h = rows.find((r) => r.id === id)!.history!;
+		expect(h.map((x) => x.by)).toEqual(['agent', 'customer']);
+		expect(h[0].who).toBe(ctx.client);
+		expect(h[0].what).toContain('by an AI agent holding the booking token');
+		expect(h[1].what).toBe('Cancelled from their private link');
+	});
+});
 
 describe('the MCP server', () => {
 	it('initializes, lists the tools and answers ping', async () => {

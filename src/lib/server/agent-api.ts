@@ -176,9 +176,9 @@ export async function runAgentTool(name: string, args: Record<string, unknown>, 
 		case 'get_booking':
 			return getBooking(t, ctx.origin);
 		case 'reschedule_booking':
-			return rescheduleBooking(t, args, ctx.origin);
+			return rescheduleBooking(t, args, ctx.origin, new Date(), { by: 'agent', who: ctx.client });
 		case 'cancel_booking':
-			return cancelBooking(t, ctx.origin);
+			return cancelBooking(t, ctx.origin, new Date(), { by: 'agent', who: ctx.client });
 		default:
 			throw new OrderError(404, 'unknown_operation', `There is no ${name} operation.`);
 	}

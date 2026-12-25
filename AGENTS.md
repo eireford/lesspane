@@ -67,6 +67,11 @@ that theme's lessons.
   The crew sees everything pertinent to the job (name, phone, address, the job, the price to collect, notes) and
   not the email, the booking's source or the link hashes; add a field to `crewView` only on purpose, with its test.
   `/owner/crew` is the demo copy, from the sample requests.
+- Every request keeps a change history (`history` on `QuoteRequest`, `src/lib/server/store.ts`): who (customer,
+  owner, crew, AI agent or the site), when and what. A change a person, an agent or the site decides goes through
+  `updateRequest(id, fields, change)` or `setRequestStatus(id, status, change)` so it leaves a line; only
+  bookkeeping (the calendar event's id) omits `change`. Lines are added, never edited. The owner's card shows it
+  folded; the agent sees the people in it masked; the crew doesn't get it.
 - No customer accounts: customers manage a booking through the private `/manage/<token>` link from their email.
   Store only the token's hash, never the token.
 - Google Workspace (Gmail send, Calendar, /admin sign-in) is optional and env-driven; locally it's all off
