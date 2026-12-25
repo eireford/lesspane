@@ -207,4 +207,18 @@ describe('who marked a visit done', () => {
 		expect(maskForAgent(r).done_by).toBe('p…@example.com');
 		expect(maskForAgent({ ...r, done_by: 'owner' }).done_by).toBe('owner');
 	});
+
+	it('masks the people in a request’s history, and leaves an AI agent’s own name', () => {
+		const r = {
+			...sampleRequests(new Date('2026-11-24T15:00:00Z'))[0],
+			history: [
+				{ at: '2026-11-24T10:00:00Z', by: 'agent' as const, who: 'Claude, Anthropic', what: 'Requested for the customer' },
+				{ at: '2026-11-24T11:00:00Z', by: 'owner' as const, who: 'boss@example.com', what: 'Status changed from new to confirmed' },
+				{ at: '2026-11-24T16:00:00Z', by: 'crew' as const, who: 'pat@example.com', what: 'Marked done on the crew page' },
+				{ at: '2026-11-24T17:00:00Z', by: 'system' as const, what: 'Lapsed' }
+			]
+		};
+		expect(maskForAgent(r).history!.map((h) => h.who)).toEqual(['Claude, Anthropic', 'b…@example.com', 'p…@example.com', undefined]);
+		expect(maskForAgent(r).history!.map((h) => h.what)).toEqual(r.history.map((h) => h.what));
+	});
 });

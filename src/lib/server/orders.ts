@@ -214,7 +214,7 @@ const confirmDeadline = (r: QuoteRequest) => new Date(Date.parse(r.created_at) +
 export async function expireIfStale(r: QuoteRequest, now = new Date()): Promise<QuoteRequest> {
 	if (r.status !== 'awaiting_customer' || confirmDeadline(r) > now) return r;
 	const fields = { status: 'cancelled' as const, cancel_reason: 'expired' };
-	await updateRequest(r.id, fields);
+	await updateRequest(r.id, fields, { by: 'system', what: `Lapsed: the customer did not confirm within ${agents.confirmHours} hours` });
 	return { ...r, ...fields };
 }
 
@@ -364,7 +364,11 @@ export async function getBooking(token: string, origin: string, now = new Date()
 }
 
 /** A new day or time. Agent requests not yet confirmed stay waiting; others go back to `new` for the owner. */
-export async function rescheduleBooking(token: string, input: Input, origin: string, now = new Date()) {
+/** Who is changing a booking through its token: the customer on the manage page (the default), or an agent's API call. */
+export type Actor = { by: 'customer' | 'agent'; who?: string };
+const how = (a: Actor) => (a.by === 'agent' ? 'by an AI agent holding the booking token' : 'from their private link');
+
+export async function rescheduleBooking(token: string, input: Input, origin: string, now = new Date(), actor: Actor = { by: 'customer' }) {
 	const r = await byToken(token, now);
 	if (!changeable(r, now)) throw new OrderError(409, 'not_changeable', `This booking can't be changed online any more. Email ${business.contactEmail}.`);
 	checkWeekday(input);
@@ -377,17 +381,20 @@ export async function rescheduleBooking(token: string, input: Input, origin: str
 		status: waiting ? ('awaiting_customer' as const) : ('new' as const)
 	};
 	const next = { ...r, ...fields };
-	await updateRequest(r.id, fields);
+	await updateRequest(r.id, fields, {
+		...actor,
+		what: `Moved to ${when.value.preferredDate}, ${when.value.preferredWindow}, ${how(actor)}${waiting ? '' : '; back to new for the owner to confirm'}`
+	});
 	await notifyCustomerChange(next, origin, 'rescheduled', { tellOwner: !waiting });
 	if (!waiting) await keepCalendar(next, origin);
 	return { ...view(next, origin, token), next_step: nextStep(next) };
 }
 
-export async function cancelBooking(token: string, origin: string, now = new Date()) {
+export async function cancelBooking(token: string, origin: string, now = new Date(), actor: Actor = { by: 'customer' }) {
 	const r = await byToken(token, now);
 	if (!changeable(r, now)) throw new OrderError(409, 'not_changeable', `This booking can't be changed online any more. Email ${business.contactEmail}.`);
 	const next = { ...r, status: 'cancelled' as const };
-	await updateRequest(r.id, { status: 'cancelled' });
+	await updateRequest(r.id, { status: 'cancelled' }, { ...actor, what: `Cancelled ${how(actor)}` });
 	await notifyCustomerChange(next, origin, 'cancelled', { tellOwner: r.status !== 'awaiting_customer' });
 	await keepCalendar(next, origin);
 	return { ...view(next, origin, token), next_step: 'Cancelled. Nothing more to do.' };
@@ -411,7 +418,7 @@ export async function confirmByCustomer(token: string, origin: string, now = new
 	if (!r) return null;
 	if (r.status !== 'awaiting_customer') return r;
 	const next = { ...r, status: 'new' as const };
-	await updateRequest(r.id, { status: 'new' });
+	await updateRequest(r.id, { status: 'new' }, { by: 'customer', what: 'Confirmed the assistant\'s request from their email' });
 	await notifyOwnerOfRequest(next, origin);
 	await keepCalendar(next, origin);
 	return next;
@@ -423,7 +430,7 @@ export async function declineByCustomer(token: string, origin = '', now = new Da
 	if (!r) return null;
 	if (r.status !== 'awaiting_customer') return r;
 	const fields = { status: 'cancelled' as const, cancel_reason: 'declined' };
-	await updateRequest(r.id, fields);
+	await updateRequest(r.id, fields, { by: 'customer', what: 'Said they did not ask for this; cancelled' });
 	console.warn(`[agents] customer declined a request from agent "${r.agent_name}" (${r.agent_client})`);
 	const next = { ...r, ...fields };
 	await notifyOwnerOfDecline(next, origin);

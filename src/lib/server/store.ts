@@ -62,9 +62,39 @@ export type QuoteRequest = {
 	done_by?: string;
 	/** Why a request was cancelled, when it wasn't the owner: `expired`, `declined` (the customer said it wasn't them). */
 	cancel_reason?: string;
+	/** Who changed what, oldest first. Missing on requests made before history was kept. */
+	history?: HistoryEntry[];
 };
 
-export type NewQuoteRequest = Omit<QuoteRequest, 'id' | 'created_at' | 'status' | 'manage_hash'> & { status?: RequestStatus };
+/** Who made a change to a request: the customer, the owner, the crew, an outside AI agent, or the site itself. */
+export type HistoryActor = 'customer' | 'owner' | 'crew' | 'agent' | 'system';
+
+/**
+ * One line of a request's change history: when, who, and what, in plain words. Lines are only ever added, by
+ * `saveRequest`, `updateRequest` and `setRequestStatus`; nothing edits or removes one.
+ */
+export type HistoryEntry = {
+	at: string; // ISO timestamp
+	by: HistoryActor;
+	/** The sign-in address of the owner or crew member, or the agent's own name for itself. Missing when not known. */
+	who?: string;
+	what: string;
+};
+
+/** A change to record, without its time (the store stamps it). */
+export type Change = Omit<HistoryEntry, 'at'>;
+
+/** The most lines kept on one request; a booking's life is a handful. Older lines drop off the front. */
+export const HISTORY_MAX = 50;
+
+const entry = (c: Change, now = new Date()): HistoryEntry => ({
+	at: now.toISOString(),
+	by: c.by,
+	...(c.who && { who: c.who.slice(0, 200) }),
+	what: c.what.slice(0, 200)
+});
+
+export type NewQuoteRequest = Omit<QuoteRequest, 'id' | 'created_at' | 'status' | 'manage_hash' | 'history'> & { status?: RequestStatus };
 
 /** Fields a request can be looked up by: secrets' hashes, an idempotency key, the customer's email. */
 export type LookupField = 'manage_hash' | 'confirm_hash' | 'idempotency_key' | 'email';
@@ -75,8 +105,8 @@ interface Store {
 	save(r: QuoteRequest): Promise<void>;
 	get(id: string): Promise<QuoteRequest | null>;
 	list(limit: number): Promise<QuoteRequest[]>;
-	setStatus(id: string, status: RequestStatus): Promise<void>;
-	update(id: string, fields: Partial<QuoteRequest>): Promise<void>;
+	/** Sets fields and, with `line`, adds it to the history in the same write. */
+	update(id: string, fields: Partial<QuoteRequest>, line?: HistoryEntry): Promise<void>;
 	findBy(field: LookupField, value: string, limit: number): Promise<QuoteRequest[]>;
 }
 
@@ -116,11 +146,20 @@ const firestoreStore: Store = {
 			.get();
 		return snap.docs.map((d) => d.data() as QuoteRequest);
 	},
-	async setStatus(id, status) {
-		await (await db()).collection(COLLECTION).doc(id).update({ status });
-	},
-	async update(id, fields) {
-		await (await db()).collection(COLLECTION).doc(id).update(defined(fields));
+	async update(id, fields, line) {
+		if (!line) {
+			await (await db()).collection(COLLECTION).doc(id).update(defined(fields));
+			return;
+		}
+		// One transaction, so two changes at once both keep their line and the list stays capped.
+		const database = await db();
+		const ref = database.collection(COLLECTION).doc(id);
+		await database.runTransaction(async (tx) => {
+			const snap = await tx.get(ref);
+			if (!snap.exists) return;
+			const history = [...((snap.data() as QuoteRequest).history ?? []), line].slice(-HISTORY_MAX);
+			tx.update(ref, { ...defined(fields), history });
+		});
 	},
 	async findBy(field, value, limit) {
 		const snap = await (await db()).collection(COLLECTION).where(field, '==', value).limit(limit).get();
@@ -159,14 +198,12 @@ const fileStore: Store = {
 			.sort((a, b) => b.created_at.localeCompare(a.created_at))
 			.slice(0, limit);
 	},
-	async setStatus(id, status) {
-		await this.update(id, { status });
-	},
-	async update(id, fields) {
+	async update(id, fields, line) {
 		const rows = await readAll();
 		const row = rows.find((r) => r.id === id);
 		if (row) {
 			Object.assign(row, fields);
+			if (line) row.history = [...(row.history ?? []), line].slice(-HISTORY_MAX);
 			await writeAll(rows);
 		}
 	},
@@ -186,6 +223,13 @@ export const newToken = () => randomBytes(24).toString('base64url');
 
 const TOKEN = /^[A-Za-z0-9_-]{32}$/;
 
+/** The first line of a request's history, from where it came from. */
+function firstLine(input: NewQuoteRequest): Change {
+	if (input.source === 'agent') return { by: 'agent', who: input.agent_name, what: 'Requested for the customer; waiting for the customer to confirm' };
+	if (input.source === 'chat') return { by: 'customer', what: 'Requested through the site\'s chat' };
+	return { by: 'customer', what: 'Requested on the website' };
+}
+
 /**
  * Saves a new request. Returns it with the one-time secret for its "manage your booking" link. A caller can pass
  * its own `manageToken` and `id` (agent requests derive both, so a retried request gets the same link back).
@@ -200,7 +244,8 @@ export async function saveRequest(
 		id: opts.id ?? randomUUID(),
 		created_at: new Date().toISOString(),
 		status: input.status ?? 'new',
-		manage_hash: hashToken(manageToken)
+		manage_hash: hashToken(manageToken),
+		history: [entry(firstLine(input))]
 	};
 	await store().save(record);
 	return { record, manageToken };
@@ -224,10 +269,16 @@ export const listRequestsByIdempotencyKey = (key: string) => store().findBy('ide
 /** Requests from this email address (at most `limit`, in no particular order). */
 export const listRequestsByEmail = (email: string, limit = 50) => store().findBy('email', email, limit);
 
-export async function updateRequest(id: string, fields: Partial<QuoteRequest>): Promise<void> {
-	await store().update(id, { ...fields, updated_at: new Date().toISOString() });
+/**
+ * Changes a request. Pass `change` whenever a person, an agent or the site decided something (a status, a new day,
+ * a phone check): it becomes a line in the request's history. Leave it out only for bookkeeping, such as the
+ * calendar event's id.
+ */
+export async function updateRequest(id: string, fields: Partial<QuoteRequest>, change?: Change): Promise<void> {
+	await store().update(id, { ...fields, updated_at: new Date().toISOString() }, change && entry(change));
 }
 
 export const getRequest = (id: string) => store().get(id);
 export const listRequests = (limit = 200) => store().list(limit);
-export const setRequestStatus = (id: string, status: RequestStatus) => store().setStatus(id, status);
+/** Sets a request's status and records who did it. */
+export const setRequestStatus = (id: string, status: RequestStatus, change: Change) => store().update(id, { status }, entry(change));

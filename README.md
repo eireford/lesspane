@@ -191,6 +191,19 @@ customers' contact details masked, can't change a booking, and can send a `TEST`
 to check the email path end to end. `npm run admin:agent -- whoami` tries it.
 Design, threat model and runbook: [`docs/agent-admin.md`](docs/agent-admin.md).
 
+## Change history on every booking
+
+Each request carries its own record of who changed what: the customer (on the website, in the chat, from their
+private link or their confirm email), the owner, the crew, an outside AI agent, or the site itself when an
+unconfirmed request lapses. Each line has the time, the kind of actor, the sign-in address when there is one, and
+what happened in plain words. The owner's card shows it under a folded **History** line.
+
+- **Where:** `history` on the request (`src/lib/server/store.ts`), written in the same Firestore transaction as the
+  change. At most 50 lines are kept. Requests made before 0.13.0 have none.
+- **Rule:** lines are only added. `updateRequest` and `setRequestStatus` take the change to record; nothing edits
+  or removes a line.
+- **Who sees it:** the owner in full; an AI agent with people's addresses masked; the crew not at all.
+
 ## The crew's page (`/crew`)
 
 The people who do the cleaning sign in with Google and get one page: today's and tomorrow's confirmed visits (time

@@ -18,12 +18,15 @@ export const load: PageServerLoad = async ({ setHeaders, locals }) => {
 };
 
 export const actions: Actions = {
-	status: async ({ request, url }) => {
+	status: async ({ request, url, locals }) => {
 		const form = await request.formData();
 		const id = String(form.get('id') ?? '');
 		const status = String(form.get('status') ?? '') as OwnerStatus;
 		if (!id || !requestStatuses.includes(status)) return fail(400, { message: 'Invalid update.' });
-		await setRequestStatus(id, status);
+		const was = await getRequest(id);
+		if (!was) return fail(400, { message: 'Invalid update.' });
+		// Choosing the status it already has changes nothing and leaves no line in the history.
+		if (was.status !== status) await setRequestStatus(id, status, { by: 'owner', who: locals.admin ?? undefined, what: `Status changed from ${was.status} to ${status}` });
 		// "Marked done by the crew" belongs to the done status only: moving a visit back clears it.
 		const before = await getRequest(id);
 		if (before?.done_at && status !== 'done') await updateRequest(id, { done_at: '', done_by: '' });
@@ -36,12 +39,19 @@ export const actions: Actions = {
 		return { updated: id };
 	},
 	/** The owner phoned the customer about an AI agent's request (docs/agent-ordering-plan.md, section 4). */
-	checked: async ({ request }) => {
+	checked: async ({ request, locals }) => {
 		const form = await request.formData();
 		const id = String(form.get('id') ?? '');
 		const r = id ? await getRequest(id) : null;
 		if (!r || r.source !== 'agent') return fail(400, { message: 'Invalid update.' });
-		await updateRequest(id, { phone_checked_at: form.get('checked') === 'on' ? new Date().toISOString() : '' });
+		const on = form.get('checked') === 'on';
+		if (on !== !!r.phone_checked_at) {
+			await updateRequest(
+				id,
+				{ phone_checked_at: on ? new Date().toISOString() : '' },
+				{ by: 'owner', who: locals.admin ?? undefined, what: on ? 'Checked with the customer by phone' : 'Phone check unticked' }
+			);
+		}
 		return { updated: id };
 	}
 };
