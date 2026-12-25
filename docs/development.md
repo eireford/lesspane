@@ -26,7 +26,7 @@ Then set `ADMIN_PASSWORD` in `.env` (any username works at `/admin`).
 | Admin → Tests → **Run the screenshot test** | Every page at phone and desktop size in headless Chromium, kept for viewing; fails on a wrong status or a script error | After any change that touches several pages, and on staging after a deploy |
 | `npm run smoke:agent` | Plays an outside AI agent: discovery pages, then MCP (the official client) and the HTTP API. `-- --book --log dev.log` also books, confirms as the customer from the logged email, and cancels (local only) | After touching `orders.ts`, `agent-api.ts`, `/mcp` or `/api/v1` |
 | `npm run seed` | Adds 8 sample requests so `/admin` has data (`-- --reset` replaces them) | Working on the owner page |
-| `node scripts/deploy-check.mjs <url>` | What the build runs after a deploy: version at `/healthz`, pages, refusals, headers, one price three ways. Read-only | After a deploy, or against `npm run dev` (`--env development`) |
+| `node scripts/deploy-check.mjs <url>` | What the build runs after a deploy: version at `/health`, pages, refusals, headers, one price three ways. Read-only | After a deploy, or against `npm run dev` (`--env development`) |
 | `npm run verify` | Type check + unit tests + production build | Before pushing |
 | `npm run docker:run` | Builds and runs the real production container at http://localhost:8080 | Changing the Dockerfile, build or server setup |
 | `npm run icons` | Re-renders the favicon and app icons from `static/icon.svg` with headless Chromium | After editing the icon |

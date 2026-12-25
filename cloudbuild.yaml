@@ -89,7 +89,7 @@ steps:
         gcloud artifacts docker tags add ${_IMAGE_NAME}:${BUILD_ID} ${_IMAGE_NAME}:$TAG_NAME;
         else echo "Not a release build; nothing to tag."; fi
 
-  # The deployed service must be THIS release and must answer as it should: /healthz names the version and the
+  # The deployed service must be THIS release and must answer as it should: /health names the version and the
   # environment, the private pages refuse a stranger, the security headers are there, and the page, the HTTP API
   # and the MCP server agree on a price (scripts/deploy-check.mjs; read-only, it never books). A failure fails the
   # build, so a bad staging deploy is seen before anyone tags it.

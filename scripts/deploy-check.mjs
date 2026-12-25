@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The check a build runs against the service it has just deployed (cloudbuild.yaml, step "deploy-check"), using
 // only Node built-ins. It answers three questions a plain "did the home page load" cannot:
-//   1. Is the NEW release serving? /healthz must name this checkout's version and the expected environment.
+//   1. Is the NEW release serving? /health must name this checkout's version and the expected environment.
 //   2. Does each part of the site answer as it should: pages, the private pages refusing, the error page?
 //   3. Do the three ways to a price agree: the page, the HTTP API and the MCP server?
 // It never books: every call is read-only or a quote. Run it by hand against any copy:
@@ -50,12 +50,12 @@ const post = (path, body, headers = {}) =>
 	get(path, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
 
 // 1. The new release is the one serving. A new revision takes a moment to get the traffic, so wait for it.
-await check(`/healthz says version ${version}${opts.env ? ` on ${opts.env}` : ''}`, async () => {
+await check(`/health says version ${version}${opts.env ? ` on ${opts.env}` : ''}`, async () => {
 	const until = Date.now() + Number(opts.wait) * 1000;
 	let last = 'no answer';
 	for (;;) {
 		try {
-			const res = await get('/healthz');
+			const res = await get('/health');
 			const body = res.ok ? await res.json() : null;
 			last = body ? JSON.stringify(body) : `HTTP ${res.status}`;
 			if (body?.ok && body.version === version && (!opts.env || body.env === opts.env)) return last;
