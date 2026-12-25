@@ -11,6 +11,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import * as env from '$app/env/private';
 import { business, opsDemo, policies, pricing, timeWindowLabels } from '#lib/config.ts';
 import { limitReached } from '../alerts.ts';
+import { modelCallLine, traceId } from '../model-log.ts';
 import { addDays, emptyUsage, log, nextId, nowIso, weekday, type Run, type Sandbox, type Usage } from './records.ts';
 import { SIGNATURE, Workspace, type Emit } from './tools.ts';
 
@@ -135,7 +136,7 @@ const SUMMARIES: Record<Exclude<Run['status'], 'running'>, string> = {
 
 /** Runs the assistant on one task. `sb` is changed in place; the caller saves it. `api` replaces the client in tests. */
 export async function run(sb: Sandbox, task: string, emit: Emit = () => {}, api?: Anthropic): Promise<Run> {
-	const record: Run = { id: nextId(sb, 'r'), started: nowIso(), task: task.slice(0, 500), status: 'running', summary: '', tool_calls: 0, usage: emptyUsage() };
+	const record: Run = { id: nextId(sb, 'r'), started: nowIso(), task: task.slice(0, 500), status: 'running', summary: '', tool_calls: 0, usage: emptyUsage(), trace: traceId() };
 	sb.runs.push(record);
 	if (sb.runs.length > 30) sb.runs.splice(0, sb.runs.length - 30);
 	log(sb, 'assistant', 'run', 'Started a run', task.slice(0, 200), record.id);
@@ -160,12 +161,37 @@ export async function run(sb: Sandbox, task: string, emit: Emit = () => {}, api?
 			betas: ['thinking-display-updates-2026-08-18', 'server-side-fallback-2026-07-01'],
 			fallbacks: 'default'
 		});
+		let called = Date.now();
 		for await (const message of runner) {
 			last = message;
 			addUsage(record.usage, message);
 			const notes = message.content.flatMap((b) => (b.type === 'thinking' && b.thinking ? [brief(b.thinking)] : []));
 			const calls = message.content.filter((b) => b.type === 'tool_use');
 			record.tool_calls += calls.length;
+			// One line per model call, in the same shape as the chat's: names and numbers, never the words.
+			const one = emptyUsage();
+			addUsage(one, message);
+			console.log(
+				modelCallLine(
+					{
+						assistant: 'back-office',
+						model: model(),
+						trace: record.trace!,
+						round: record.usage.model_calls,
+						outcome: message.stop_reason === 'refusal' ? 'blocked' : calls.length ? 'tools' : 'answer',
+						...(calls.length && { tools: calls.map((b) => b.name) }),
+						// From the previous call's answer to this one's: the model's time plus the tools it asked for before.
+						ms: Date.now() - called,
+						input_tokens: one.input_tokens,
+						output_tokens: one.output_tokens,
+						cache_read_tokens: one.cache_read_tokens,
+						cache_write_tokens: one.cache_write_tokens,
+						cost_usd: cost(model(), one)
+					},
+					env.GOOGLE_CLOUD_PROJECT
+				)
+			);
+			called = Date.now();
 			emit({ type: 'step', notes, tools: calls.map((b) => b.name), usage: record.usage });
 			if (message.stop_reason === 'refusal') {
 				record.status = 'declined';
@@ -194,6 +220,6 @@ export async function run(sb: Sandbox, task: string, emit: Emit = () => {}, api?
 	for (const k of ['input_tokens', 'output_tokens', 'cache_read_tokens', 'cache_write_tokens', 'model_calls'] as const) sb.usage[k] += record.usage[k];
 	sb.usage.cost_usd = Math.round((sb.usage.cost_usd + record.usage.cost_usd) * 10_000) / 10_000;
 	log(sb, 'assistant', 'run', `Finished: ${record.status}`, `${record.tool_calls} tool calls, ${record.usage.model_calls} model calls, ~$${record.usage.cost_usd.toFixed(3)}`, record.id);
-	console.log(JSON.stringify({ severity: 'INFO', message: 'ops-run', component: 'ops-runs', status: record.status, tool_calls: record.tool_calls, ...record.usage }));
+	console.log(JSON.stringify({ severity: 'INFO', message: 'ops-run', component: 'ops-runs', status: record.status, trace: record.trace, tool_calls: record.tool_calls, ...record.usage }));
 	return record;
 }

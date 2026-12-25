@@ -1,0 +1,9 @@
+{
+	"suite": "chat assistant",
+	"ran_at": "2026-12-11T00:37:28Z",
+	"target": "staging (lesspane.net)",
+	"passed": 57,
+	"total": 57,
+	"checks": 174,
+	"source": "ai-evals results/lesspane-staging-2026-12-11T00-25-55.json (promptfoo), copied by hand on 2026-12-24. That repo does not publish its result files, so this number is a copy, not a live reading."
+}

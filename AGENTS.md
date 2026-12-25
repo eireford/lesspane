@@ -58,6 +58,9 @@ that theme's lessons.
   runs a sandbox of made-up records through 23 tools; anything that reaches a customer goes through the approval
   queue, including review requests and public replies to reviews (the review link is `opsDemo.reviewUrl`, a sample). Prices only from `computeQuote`; outside text is untrusted. Run `npm run evals:ops` (real Claude, about
   $0.25) when the prompt, tools or model change. Design: `docs/operations-demo.md`.
+- Every call to a model goes through `modelCallLine` (`src/lib/server/model-log.ts`): one log line with the trace
+  id, outcome, tool names, tokens and time, never the words. A new model call must log one too. `/evals` shows the
+  recorded eval results from `evals/results/`; `npm run evals:ops` rewrites `ops.json`, so commit it after a run.
 - Limit alerts (`src/lib/server/alerts.ts`): call `limitReached(kind)` wherever a limit refuses a request. It logs a
   `limit-events` line every time and, the first time each limit is reached on a UTC day, emails the owner
   `[LessPane] Limit reached: <which limit>` (deduplicated in Firestore `limit_alerts`). Add new limits to `LimitKind`.
