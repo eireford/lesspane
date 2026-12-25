@@ -80,6 +80,9 @@ that theme's lessons.
   customer's details. Limits that guard cost are counted across instances (`SharedLimits`); add a new one there.
 - `scripts/deploy-check.mjs` runs in the build after each deploy and fails it if the wrong version is serving or a
   part of the site misbehaves. Add a check there when you add a public route or a way in; it must stay read-only.
+- `/trust` states who sees what, what is recorded, what the AI may do and where data lives. It is a set of claims:
+  when you change access, logging, retention, a model or an outside service, change the page in the same pull
+  request, and never state there what the running server doesn't do.
 - No customer accounts: customers manage a booking through the private `/manage/<token>` link from their email.
   Store only the token's hash, never the token.
 - Google Workspace (Gmail send, Calendar, /admin sign-in) is optional and env-driven; locally it's all off

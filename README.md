@@ -271,6 +271,9 @@ a visitor would otherwise never see:
   invoices, payments and expenses, and the visitor approves what it proposes. See `docs/operations-demo.md`.
 - **What the owner got:** straight after a booking, the thanks page shows the owner's alert email and calendar event
   for that booking. It needs the booking's private token, like the manage link, because it holds contact details.
+- **`/trust`:** who can see a booking and how each gets in, what is recorded, what the AI may and may not do, where
+  data lives, how a change is released, and what the demo has not been through. Which sign-in is on is read from
+  the running server, so the page (and `/built`) can't claim Google sign-in on a copy that uses the password.
 - **`/built`, how it's built:** the flow of one booking, the engineering under it, the stack, and links to the
   source and the assistant's evals.
 
