@@ -104,6 +104,8 @@ export type Run = {
 	summary: string;
 	tool_calls: number;
 	usage: Usage;
+	/** The id its model calls are logged under (model-log.ts). Missing on runs made before 0.13. */
+	trace?: string;
 };
 
 export type Sandbox = {

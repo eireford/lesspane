@@ -89,14 +89,14 @@ steps:
         gcloud artifacts docker tags add ${_IMAGE_NAME}:${BUILD_ID} ${_IMAGE_NAME}:$TAG_NAME;
         else echo "Not a release build; nothing to tag."; fi
 
-  - id: smoke-test
-    name: curlimages/curl
-    entrypoint: sh
-    args:
-      - -c
-      - >-
-        curl -fsS -o /dev/null https://${_SERVICE}-${PROJECT_NUMBER}.${_REGION}.run.app/ &&
-        curl -fsS -o /dev/null https://${_SERVICE}-${PROJECT_NUMBER}.${_REGION}.run.app/quote
+  # The deployed service must be THIS release and must answer as it should: /healthz names the version and the
+  # environment, the private pages refuse a stranger, the security headers are there, and the page, the HTTP API
+  # and the MCP server agree on a price (scripts/deploy-check.mjs; read-only, it never books). A failure fails the
+  # build, so a bad staging deploy is seen before anyone tags it.
+  - id: deploy-check
+    name: node:22-slim
+    entrypoint: node
+    args: ['scripts/deploy-check.mjs', 'https://${_SERVICE}-${PROJECT_NUMBER}.${_REGION}.run.app', '--env', '${_APP_ENV}', '--wait', '120']
 
 images:
   - ${_IMAGE}

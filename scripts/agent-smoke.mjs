@@ -61,7 +61,7 @@ const client = new Client({ name: 'lesspane-agent-smoke', version: '1.0.0' });
 await step('MCP: connect and list the tools', async () => {
 	await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)));
 	const { tools } = await client.listTools();
-	expect(tools.length === 7, `expected 7 tools, got ${tools.length}`);
+	expect(tools.length === 8, `expected 8 tools, got ${tools.length}`);
 	return `${client.getServerVersion()?.name} ${client.getServerVersion()?.version}: ${tools.map((t) => t.name).join(', ')}`;
 });
 

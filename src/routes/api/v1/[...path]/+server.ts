@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
-import { OrderError } from '#lib/server/orders.ts';
-import { agentTools, allowAgentRequest, errorBody, runAgentTool, tooMany } from '#lib/server/agent-api.ts';
+import { OrderError, SignInNeeded } from '#lib/server/orders.ts';
+import { agentTools, allowAgentRequest, errorBody, runAgentTool, signInResponse, signedIn, tooMany } from '#lib/server/agent-api.ts';
 import type { RequestHandler } from './$types';
 
 // The HTTP API for outside AI agents: the same operations as the MCP tools (agent-api.ts), described at
@@ -18,7 +18,9 @@ function route(method: string, path: string) {
 }
 
 const handle: RequestHandler = async ({ request, params, url, getClientAddress }) => {
-	if (!allowAgentRequest(request, getClientAddress)) return tooMany();
+	if (!(await allowAgentRequest(request, getClientAddress))) return tooMany();
+	const who = signedIn(request, url.origin);
+	if (who.invalid) return signInResponse(url.origin, true);
 	const found = route(request.method, `/${params.path}`);
 	if (!found) {
 		return json({ error: { code: 'not_found', message: `No such operation. See ${url.origin}/openapi.json.` } }, { status: 404 });
@@ -41,10 +43,11 @@ const handle: RequestHandler = async ({ request, params, url, getClientAddress }
 	if (key && found.tool.name === 'request_booking') args.request_id = key;
 
 	try {
-		const result = await runAgentTool(found.tool.name, args, { origin: url.origin, client: request.headers.get('user-agent') ?? '' });
+		const result = await runAgentTool(found.tool.name, args, { origin: url.origin, client: request.headers.get('user-agent') ?? '', verified: who.verified });
 		const status = found.tool.name === 'request_booking' && !result.repeated ? 201 : 200;
 		return json(result, { status, headers: { 'cache-control': 'no-store' } });
 	} catch (e) {
+		if (e instanceof SignInNeeded) return signInResponse(url.origin, false);
 		if (e instanceof OrderError) return json(errorBody(e), { status: e.status });
 		throw e;
 	}

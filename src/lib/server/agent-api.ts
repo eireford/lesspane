@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { agents, pricing, business } from '#lib/config.ts';
 import { PACKAGES } from '#lib/layout.ts';
-import { ChatLimits, clientIp } from './assistant/limits';
+import { SharedLimits, clientIp } from './assistant/limits';
 import { limitReached } from './alerts.ts';
 import {
 	OrderError,
@@ -9,11 +9,13 @@ import {
 	cancelBooking,
 	checkServiceArea,
 	getBooking,
+	listMyBookings,
 	quote,
 	requestBooking,
 	rescheduleBooking,
 	type AgentContext
 } from './orders';
+import { bearerChallenge, readAccessToken, type Verified } from './oauth.ts';
 
 // One description of what an outside AI agent can do, used three ways: as MCP tools (/mcp), as the HTTP API
 // (/api/v1) and as its OpenAPI document (/openapi.json). See docs/agent-ordering-plan.md.
@@ -28,6 +30,8 @@ export type AgentTool = {
 	/** MCP hints: does it change anything, and is repeating it harmless? */
 	readOnly: boolean;
 	idempotent: boolean;
+	/** True when the agent's person must have signed in (OAuth, oauth.ts). The rest work without. */
+	signIn?: boolean;
 	http: { method: 'GET' | 'POST'; path: string };
 };
 
@@ -158,6 +162,17 @@ export const agentTools: AgentTool[] = [
 		readOnly: false,
 		idempotent: true,
 		http: { method: 'POST', path: '/bookings/{booking_token}/cancel' }
+	},
+	{
+		name: 'list_my_bookings',
+		title: "List my person's bookings",
+		description:
+			"Your person's bookings at LessPane, newest first, with a booking_token for each one an assistant made. Needs your person to sign in (OAuth): they approve it from their email, for an hour. Every other tool works without signing in.",
+		inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+		readOnly: true,
+		idempotent: true,
+		signIn: true,
+		http: { method: 'GET', path: '/bookings' }
 	}
 ];
 
@@ -176,19 +191,40 @@ export async function runAgentTool(name: string, args: Record<string, unknown>, 
 		case 'get_booking':
 			return getBooking(t, ctx.origin);
 		case 'reschedule_booking':
-			return rescheduleBooking(t, args, ctx.origin);
+			return rescheduleBooking(t, args, ctx.origin, new Date(), { by: 'agent', who: ctx.client });
 		case 'cancel_booking':
-			return cancelBooking(t, ctx.origin);
+			return cancelBooking(t, ctx.origin, new Date(), { by: 'agent', who: ctx.client });
+		case 'list_my_bookings':
+			return listMyBookings(ctx);
 		default:
 			throw new OrderError(404, 'unknown_operation', `There is no ${name} operation.`);
 	}
 }
 
-/** The API and MCP share one per-IP limit. Counts live in memory, per instance, like the chat's. */
-export const agentLimits = new ChatLimits(agents.requestsPerMinute, Number.POSITIVE_INFINITY);
+/** The API and MCP share one per-IP limit, counted across instances like the chat's. */
+export const agentLimits = new SharedLimits('agents', agents.requestsPerMinute, Number.POSITIVE_INFINITY);
 
 export const allowAgentRequest = (request: Request, getClientAddress: () => string) =>
 	agentLimits.allowRequest(clientIp(request, getClientAddress));
+
+/**
+ * Who the caller's token says it acts for. No Authorization header: nobody, which is fine (the anonymous door
+ * stays open). A Bearer token that doesn't check out is `invalid`: the routes answer 401 rather than quietly
+ * treating a signed-in app as anonymous.
+ */
+export function signedIn(request: Request, origin: string): { verified?: Verified; invalid?: true } {
+	const header = request.headers.get('authorization') ?? '';
+	if (!/^bearer /i.test(header)) return {};
+	const verified = readAccessToken(header.slice(7).trim(), origin);
+	return verified ? { verified } : { invalid: true };
+}
+
+/** 401 with the challenge an MCP client follows to sign its person in (RFC 9728). */
+export const signInResponse = (origin: string, invalid: boolean) =>
+	json(
+		{ error: { code: invalid ? 'invalid_token' : 'sign_in_needed', message: invalid ? 'The access token is wrong or expired. Sign in again.' : 'This needs your person to sign in with OAuth.' } },
+		{ status: 401, headers: { 'www-authenticate': bearerChallenge(origin, invalid ? 'invalid_token' : undefined, invalid ? 'The access token is wrong or expired' : undefined), 'cache-control': 'no-store' } }
+	);
 
 /** An OrderError as the JSON body agents get: `{error: {code, message, ...details}}`. */
 export const errorBody = (e: OrderError) => ({ error: { code: e.code, message: e.message, ...e.details } });
@@ -208,6 +244,7 @@ export const agentInstructions = () =>
 		'1. check_service_area for the ZIP. 2. get_quote, and never state a price you did not get from it.',
 		'3. Show your person the price, day and time window; book only after they clearly say yes.',
 		'4. request_booking with the quote_id, the day (and preferred_weekday, which catches date mistakes), their email and agent (your name).',
+		'Signing in is optional. If your person signs in (OAuth, approved from their email), list_my_bookings shows their bookings; a new visit still waits for their emailed confirmation.',
 		'5. Repeat the day to your person as day_text gives it, and tell them to confirm from the email LessPane sends, or nothing is booked.',
 		...(business.showcase.enabled ? ['LessPane is currently a demo: bookings are not real and nobody will come to clean. Say so.'] : [])
 	].join('\n');

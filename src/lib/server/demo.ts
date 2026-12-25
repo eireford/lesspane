@@ -2,7 +2,7 @@ import type { AddOnKey, ServiceType, TimeWindow } from '#lib/config.ts';
 import { PACKAGES, totalWindows, type Layout } from '#lib/layout.ts';
 import { computeQuote } from '#lib/pricing.ts';
 import { addDaysIso, todayIso } from '#lib/validation.ts';
-import type { QuoteRequest, RequestStatus } from './store';
+import type { HistoryEntry, QuoteRequest, RequestStatus } from './store';
 
 // Made-up requests for the demo's owner view (/owner), so visitors can see the owner's side without the
 // real /admin page, which holds real people's details. Names are invented, emails use example.com and phones
@@ -44,6 +44,22 @@ const SAMPLES: Sample[] = [
 	{ name: 'Quinn Harper', address: '52 Bow St', zip: '21921', layout: large, service: 'exterior', addOns: [], day: 3, window: 'afternoon', status: 'cancelled', hoursAgo: 170 }
 ];
 
+/** A made-up history that fits a sample's status: how it arrived, then what happened to it. */
+function sampleHistory(s: Sample, now: Date): HistoryEntry[] {
+	const at = (hoursAfter: number) => new Date(now.getTime() - Math.max(s.hoursAgo - hoursAfter, 0.05) * 3600_000).toISOString();
+	const lines: HistoryEntry[] = [
+		s.agent
+			? { at: at(0), by: 'agent', who: s.agent, what: 'Requested for the customer; waiting for the customer to confirm' }
+			: { at: at(0), by: 'customer', what: 'Requested on the website' }
+	];
+	if (s.agent && s.status !== 'awaiting_customer') lines.push({ at: at(0.4), by: 'customer', what: "Confirmed the assistant's request from their email" });
+	if (s.phoneChecked) lines.push({ at: at(2), by: 'owner', who: 'owner@example.com', what: 'Checked with the customer by phone' });
+	if (s.status === 'confirmed' || s.status === 'done') lines.push({ at: at(3), by: 'owner', who: 'owner@example.com', what: 'Status changed from new to confirmed' });
+	if (s.status === 'done') lines.push({ at: at(s.hoursAgo - 44), by: 'crew', who: 'crew@example.com', what: 'Marked done on the crew page' });
+	if (s.status === 'cancelled') lines.push({ at: at(20), by: 'customer', what: 'Cancelled from their private link' });
+	return lines;
+}
+
 /** The sample requests, newest first, with visit days counted from `now` in the business's time zone. */
 export function sampleRequests(now = new Date()): QuoteRequest[] {
 	const today = todayIso(undefined, now);
@@ -69,6 +85,7 @@ export function sampleRequests(now = new Date()): QuoteRequest[] {
 			status: s.status,
 			source: s.agent ? ('agent' as const) : ('web' as const),
 			...(s.agent && { agent_name: s.agent }),
+			history: sampleHistory(s, now),
 			...(s.phoneChecked && { phone_checked_at: new Date(now.getTime() - (s.hoursAgo - 2) * 3600_000).toISOString() })
 		};
 	}).sort((a, b) => b.created_at.localeCompare(a.created_at));

@@ -13,7 +13,7 @@ export function agentGuide(origin: string) {
 		intro: `${business.name} cleans home windows, outside only or inside and outside, in ${COUNTIES.join(', ')} counties, Maryland (${serviceAreaZips.size} ZIP codes). Prices start at ${formatUsd(pricing.minimum)}. You can order for the person you assist.`,
 		demo: business.showcase.enabled ? `${business.name} is currently a demo. Bookings are not real and nobody will come to clean. Tell your person so.` : '',
 		doors: [
-			{ name: 'MCP', url: `${origin}/mcp`, note: 'Streamable HTTP, no sign-in. Tools: get_business_info, check_service_area, get_quote, request_booking, get_booking, reschedule_booking, cancel_booking.' },
+			{ name: 'MCP', url: `${origin}/mcp`, note: 'Streamable HTTP. No sign-in needed. Tools: get_business_info, check_service_area, get_quote, request_booking, get_booking, reschedule_booking, cancel_booking. Optional OAuth sign-in (your person approves from their email, for an hour) adds list_my_bookings.' },
 			{ name: 'HTTP API', url: `${origin}/openapi.json`, note: 'JSON over HTTPS, the same operations, described in OpenAPI 3.1. Base URL /api/v1.' },
 			{ name: 'Website', url: `${origin}/quote`, note: 'For browser agents: the same questions a person answers, every step reachable by tapping.' }
 		],

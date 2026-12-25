@@ -18,8 +18,10 @@ vi.mock('./store', async () => {
 			rows.push(record as QuoteRequest);
 			return { record, manageToken };
 		},
-		updateRequest: async (id: string, fields: Partial<QuoteRequest>) => {
-			Object.assign(rows.find((r) => r.id === id)!, fields);
+		updateRequest: async (id: string, fields: Partial<QuoteRequest>, change?: { by: string; who?: string; what: string }) => {
+			const row = rows.find((r) => r.id === id)!;
+			Object.assign(row, fields);
+			if (change) row.history = [...(row.history ?? []), { at: new Date().toISOString(), ...change } as NonNullable<QuoteRequest['history']>[number]];
 		},
 		getRequestByManageToken: async (t: string) => rows.find((r) => r.manage_hash === hash(t)) ?? null,
 		getRequestByConfirmToken: async (t: string) => rows.find((r) => r.confirm_hash === hash(t)) ?? null,
@@ -245,6 +247,35 @@ const rpc = async (body: object) =>
 		body: JSON.stringify({ jsonrpc: '2.0', ...body })
 	});
 
+describe('the change history', () => {
+	const whats = (id: string) => (rows.find((r) => r.id === id)!.history ?? []).map((h) => `${h.by}: ${h.what}`);
+
+	it('names the customer for a confirmation, and LessPane for a lapse', async () => {
+		const a = await orders.requestBooking(booking(), ctx);
+		const id = rows[rows.length - 1].id;
+		await orders.confirmByCustomer(sent.agentRequest[sent.agentRequest.length - 1].confirmToken, ctx.origin);
+		expect(whats(id)).toEqual(["customer: Confirmed the assistant's request from their email"]);
+		expect(a.status).toBe('awaiting_customer');
+
+		await orders.requestBooking(booking({ email: 'late@example.com' }), ctx);
+		const stale = rows[rows.length - 1];
+		await orders.expireIfStale(stale, new Date(Date.now() + 49 * 3_600_000));
+		expect(whats(stale.id)[0]).toMatch(/^system: Lapsed/);
+	});
+
+	it('tells an agent holding the token apart from the customer on their own link', async () => {
+		const a = await orders.requestBooking(booking({ email: 'mover@example.com' }), ctx);
+		const id = rows[rows.length - 1].id;
+		await orders.rescheduleBooking(a.booking_token, { preferred_date: addDaysIso(day, 1), preferred_window: 'afternoon' }, ctx.origin, new Date(), { by: 'agent', who: ctx.client });
+		await orders.cancelBooking(a.booking_token, ctx.origin);
+		const h = rows.find((r) => r.id === id)!.history!;
+		expect(h.map((x) => x.by)).toEqual(['agent', 'customer']);
+		expect(h[0].who).toBe(ctx.client);
+		expect(h[0].what).toContain('by an AI agent holding the booking token');
+		expect(h[1].what).toBe('Cancelled from their private link');
+	});
+});
+
 describe('the MCP server', () => {
 	it('initializes, lists the tools and answers ping', async () => {
 		const init = await (await rpc({ id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } } })).json();
@@ -259,7 +290,8 @@ describe('the MCP server', () => {
 			'request_booking',
 			'get_booking',
 			'reschedule_booking',
-			'cancel_booking'
+			'cancel_booking',
+			'list_my_bookings'
 		]);
 		expect((await (await rpc({ id: 3, method: 'ping' })).json()).result).toEqual({});
 	});
@@ -277,6 +309,96 @@ describe('the MCP server', () => {
 		expect((await (await rpc({ id: 6, method: 'resources/list' })).json()).error.code).toBe(-32601);
 		expect((await (await rpc({ id: 7, method: 'tools/call', params: { name: 'nope' } })).json()).error.code).toBe(-32602);
 		expect((await call(mcp.GET as Handler, 'https://lesspane.test/mcp')).status).toBe(405);
+	});
+});
+
+describe('an agent whose person signed in (OAuth)', () => {
+	const oauthLib = import('./oauth.ts');
+	/** A real access token for this address, made the way the token endpoint makes one. */
+	async function tokenFor(email: string, origin = 'https://lesspane.test') {
+		const { createHash } = await import('node:crypto');
+		const o = await oauthLib;
+		const redirect = 'https://assistant.example/cb';
+		const verifier = 'v'.repeat(50);
+		const client = o.registerClient({ client_name: 'Test Assistant', redirect_uris: [redirect] }).client_id;
+		const req = o.readAuthRequest(
+			new URLSearchParams({ client_id: client, redirect_uri: redirect, response_type: 'code', code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256' }),
+			origin
+		);
+		const code = new URL(o.approve(o.readApproval(o.approvalToken(req, email, 'browser-1'))!)).searchParams.get('code')!;
+		const form = new URLSearchParams({ grant_type: 'authorization_code', code, client_id: client, code_verifier: verifier });
+		return (await o.exchangeCode(form, origin, async () => true)).access_token;
+	}
+	const signedRpc = (token: string, body: object) =>
+		call(mcp.POST as Handler, 'https://lesspane.test/mcp', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+			body: JSON.stringify({ jsonrpc: '2.0', ...body })
+		});
+	const verified = { ...ctx, verified: { email: 'pat@example.com', client: 'Test Assistant' } };
+
+	it('books for the signed-in address, with or without sending it, and the request still waits for the customer', async () => {
+		const { email: _e, ...noEmail } = booking();
+		const made = await orders.requestBooking(noEmail, verified);
+		expect(made.status).toBe('awaiting_customer');
+		expect(rows[0]).toMatchObject({ email: 'pat@example.com', agent_verified: true, status: 'awaiting_customer' });
+		expect(sent.agentRequest).toHaveLength(1);
+		await orders.requestBooking(booking({ email: 'Pat@Example.com' }), verified);
+		expect(rows).toHaveLength(2);
+	});
+
+	it('refuses to book for any other address', async () => {
+		expect(await refusal(orders.requestBooking(booking({ email: 'someone.else@example.com' }), verified))).toMatchObject({ status: 403, code: 'email_mismatch' });
+		expect(rows).toHaveLength(0);
+	});
+
+	it('an anonymous agent is not marked as signed in', async () => {
+		await orders.requestBooking(booking(), ctx);
+		expect(rows[0].agent_verified).toBeUndefined();
+	});
+
+	it('lists only that address’s bookings: a token for the agent’s own, none for one made on the website', async () => {
+		const mine = await orders.requestBooking(booking(), verified);
+		await orders.requestBooking(booking({ email: 'other@example.com' }), ctx);
+		rows.push({ ...rows[0], id: 'web-1', source: 'web', status: 'confirmed', created_at: '2026-01-01T00:00:00.000Z', manage_hash: 'h' } as QuoteRequest);
+		const list = await orders.listMyBookings(verified);
+		expect(list.email).toBe('pat@example.com');
+		expect(list.bookings).toHaveLength(2);
+		expect(list.bookings[0]).toMatchObject({ booking_token: mine.booking_token, status: 'awaiting_customer' });
+		expect(list.bookings[1]).toMatchObject({ booking_token: null, status: 'confirmed' });
+		expect(list.bookings[1]).not.toHaveProperty('manage_url');
+		expect(JSON.stringify(list)).not.toContain('other@example.com');
+	});
+
+	it('over MCP: no token gets a 401 that points at the sign-in metadata; a token gets the list', async () => {
+		const anonymous = await rpc({ id: 1, method: 'tools/call', params: { name: 'list_my_bookings', arguments: {} } });
+		expect(anonymous.status).toBe(401);
+		expect(anonymous.headers.get('www-authenticate')).toBe('Bearer resource_metadata="https://lesspane.test/.well-known/oauth-protected-resource", scope="bookings"');
+
+		await orders.requestBooking(booking(), ctx);
+		const signed = await signedRpc(await tokenFor('pat@example.com'), { id: 2, method: 'tools/call', params: { name: 'list_my_bookings', arguments: {} } });
+		expect(signed.status).toBe(200);
+		const out = (await signed.json()).result.structuredContent;
+		expect(out.bookings).toHaveLength(1);
+		const empty = await signedRpc(await tokenFor('nobody@example.com'), { id: 3, method: 'tools/call', params: { name: 'list_my_bookings', arguments: {} } });
+		expect((await empty.json()).result.structuredContent.bookings).toEqual([]);
+	});
+
+	it('a bad token is refused outright, even for a tool that needs none, and so is a token made for another site', async () => {
+		for (const token of ['garbage', await tokenFor('pat@example.com', 'https://other.example')]) {
+			const r = await signedRpc(token, { id: 1, method: 'tools/call', params: { name: 'get_quote', arguments: { package: 'cottage' } } });
+			expect(r.status).toBe(401);
+			expect(r.headers.get('www-authenticate')).toContain('error="invalid_token"');
+		}
+		const api401 = await call(api.GET as Handler, 'https://lesspane.test/api/v1/bookings', {}, { path: 'bookings' });
+		expect(api401.status).toBe(401);
+		const apiOk = await call(api.GET as Handler, 'https://lesspane.test/api/v1/bookings', { headers: { authorization: `Bearer ${await tokenFor('pat@example.com')}` } }, { path: 'bookings' });
+		expect(apiOk.status).toBe(200);
+	});
+
+	it('the anonymous door still works with no Authorization header', async () => {
+		const ok = await (await rpc({ id: 4, method: 'tools/call', params: { name: 'get_quote', arguments: { package: 'cottage' } } })).json();
+		expect(ok.result.isError).toBe(false);
 	});
 });
 
@@ -308,6 +430,6 @@ describe('the HTTP API', () => {
 	it('is described by an OpenAPI document with one operation per tool', async () => {
 		const doc = await (await call(openapi.GET as Handler, 'https://lesspane.test/openapi.json')).json();
 		const ops = Object.values(doc.paths as Record<string, Record<string, { operationId: string }>>).flatMap((p) => Object.values(p).map((o) => o.operationId));
-		expect(ops.sort()).toEqual(['cancel_booking', 'check_service_area', 'get_booking', 'get_business_info', 'get_quote', 'request_booking', 'reschedule_booking']);
+		expect(ops.sort()).toEqual(['cancel_booking', 'check_service_area', 'get_booking', 'get_business_info', 'get_quote', 'list_my_bookings', 'request_booking', 'reschedule_booking']);
 	});
 });

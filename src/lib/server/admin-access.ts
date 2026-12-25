@@ -168,7 +168,9 @@ export function maskForAgent<T extends QuoteRequest>(r: T): T {
 		address: mask.address(r.address),
 		notes: mask.notes(r.notes),
 		// A crew member's sign-in address is a person's too.
-		...(r.done_by && r.done_by !== 'owner' && { done_by: mask.email(r.done_by) })
+		...(r.done_by && r.done_by !== 'owner' && { done_by: mask.email(r.done_by) }),
+		// The history names people by their sign-in address; an AI agent's own name for itself is not a person's.
+		...(r.history && { history: r.history.map((h) => (h.who && h.by !== 'agent' ? { ...h, who: mask.email(h.who) } : h)) })
 	} as T;
 }
 

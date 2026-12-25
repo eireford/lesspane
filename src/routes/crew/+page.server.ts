@@ -1,7 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { crewMayFinish, crewVisits } from '#lib/server/admin-access.ts';
 import { syncEvent } from '#lib/server/calendar.ts';
-import { getRequest, listRequests, setRequestStatus, updateRequest } from '#lib/server/store.ts';
+import { getRequest, listRequests, updateRequest } from '#lib/server/store.ts';
 import { addDaysIso, todayIso } from '#lib/validation.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -22,8 +22,11 @@ export const actions: Actions = {
 		const r = id ? await getRequest(id) : null;
 		if (!crewMayFinish(r, todayIso())) return fail(400, { message: 'That visit can’t be marked done.' });
 		const by = locals.admin ?? 'owner';
-		await setRequestStatus(id, 'done');
-		await updateRequest(id, { done_at: new Date().toISOString(), done_by: by });
+		await updateRequest(
+			id,
+			{ status: 'done', done_at: new Date().toISOString(), done_by: by },
+			{ by: locals.adminKind === 'crew' ? 'crew' : 'owner', who: locals.admin ?? undefined, what: 'Marked done on the crew page' }
+		);
 		// Keep the calendar in step, as the owner's page does.
 		const now = await getRequest(id);
 		if (now) {

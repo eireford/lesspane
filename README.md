@@ -113,7 +113,8 @@ the services and how LessPane works, answers window-cleaning questions, estimate
   **[docs/assistant-questions.md](docs/assistant-questions.md)**, and the steps before going live in
   **[docs/launch-checklist.md](docs/launch-checklist.md)**.
 - **Usage limits:** 1,000 characters per message, 40 messages per conversation, 10 requests per visitor IP per
-  minute (429), and 500 Gemini calls per instance per day (503).
+  minute (429), and 500 Gemini calls a day (503). Both are counted in Firestore (`ops_usage`), so every instance
+  shares them; if Firestore fails, each instance falls back to its own count.
 - **Locally:** chat needs Google credentials (`gcloud auth application-default login`) and
   `GOOGLE_CLOUD_PROJECT=lesspane`. Without them the panel shows "isn't available" and the rest of the site works.
 - **Testing:** `npm run smoke -- --chat` asks it a question in the browser (a real Gemini call).
@@ -131,12 +132,22 @@ them, through the same code as the website. The plan, its phases and the decisio
 | Door | Where | What |
 | --- | --- | --- |
 | MCP server | `/mcp` | Streamable HTTP, stateless, no sign-in: one JSON-RPC message per POST, one JSON answer (`src/routes/mcp/+server.ts`) |
-| HTTP API | `/api/v1/...`, described at `/openapi.json` | The same seven operations as JSON |
+| HTTP API | `/api/v1/...`, described at `/openapi.json` | The same eight operations as JSON |
 | For agents to read | `/agents`, `/llms.txt` | How to order, the rules, the packages (`src/lib/agent-guide.ts`) |
 | For search engines | JSON-LD on the home page | `HomeAndConstructionBusiness` with the counties, hours and package prices |
 
+**Signing in is optional (OAuth).** An agent's app can prove which email address it acts for: its person types
+their email, opens the link LessPane sends (in the same browser) and presses Allow, for one hour. No accounts, no
+passwords. A signed-in agent may book only for that address and can call `list_my_bookings`; a new visit still
+waits for the customer's emailed confirmation. Design and choices: `docs/agent-identity.md`. Try it locally with
+`npm run smoke:oauth` (see the top of `scripts/oauth-smoke.mjs`).
+
+`server.js` is the production entry. It starts the SvelteKit build and lets the agents' doors (the API, MCP and the OAuth token and registration endpoints) take a POST that
+has a form body or no content type: SvelteKit refuses those from another origin, which until 2026-12-24 made
+`POST /api/v1/bookings/<token>/cancel` answer 403 on the deployed site for any client that sent no content type.
+
 The operations (`src/lib/server/agent-api.ts`, run by `src/lib/server/orders.ts`): `get_business_info`,
-`check_service_area`, `get_quote`, `request_booking`, `get_booking`, `reschedule_booking`, `cancel_booking`.
+`check_service_area`, `get_quote`, `request_booking`, `get_booking`, `reschedule_booking`, `cancel_booking`, and `list_my_bookings` (signed-in agents only).
 
 - **Prices:** `get_quote` returns a signed `quote_id` (HMAC with `SESSION_SECRET`, valid 14 days) that carries the
   job and its price. `request_booking` re-prices it with `computeQuote` and refuses a forged, lapsed or out-of-date
@@ -166,6 +177,24 @@ The operations (`src/lib/server/agent-api.ts`, run by `src/lib/server/orders.ts`
   `-- --book --log <dev server log>` to book and confirm locally); and the `lesspane-agent` suite in
   [ai-evals](https://github.com/eireford/ai-evals), where Gemini acts as a customer's assistant over MCP.
 
+## AI tooling: what is tested and what is logged
+
+- **`/evals`** shows the last recorded eval results, read from `evals/results/`: `ops.json` is written by
+  `npm run evals:ops` itself; `chat.json` is copied by hand from the chat suite's last run in
+  [ai-evals](https://github.com/eireford/ai-evals) and says so. Nothing on the page is typed in.
+- **Every model call is one log line** (`component: "model-calls"`, `src/lib/server/model-log.ts`), the same shape
+  for the chat (Gemini) and the back-office assistant (Claude): assistant, model, trace id, round, outcome (answer,
+  tools, blocked, error), tool names, tokens, milliseconds, and for Claude the cost. Never the words, a tool's
+  arguments or an IP address.
+- **Trace id:** Google's own when Cloud Run supplies one, so the calls group with the request in Cloud Logging;
+  `/api/chat` returns it as `trace` and `X-Trace-Id`. A back-office run has one per run (`trace` on the run).
+- **Reading them:**
+  ```bash
+  gcloud logging read 'jsonPayload.component="model-calls"' --project lesspane --freshness 1d \
+    --format 'table(timestamp, jsonPayload.assistant, jsonPayload.outcome, jsonPayload.ms, jsonPayload.input_tokens, jsonPayload.output_tokens, jsonPayload.trace)'
+  ```
+- Gemini calls carry no cost: no price list for it is in the code. Add one beside `assistant` in `config.ts` to get it.
+
 ## The screenshot test (`/admin/tests`)
 
 The owner's admin has a **Tests** tab. **Run the screenshot test** opens every page (`testPages` in
@@ -190,6 +219,36 @@ which has no roles in the project, and sends a Google-signed ID token made for t
 customers' contact details masked, can't change a booking, and can send a `TEST` email to the owner's own address
 to check the email path end to end. `npm run admin:agent -- whoami` tries it.
 Design, threat model and runbook: [`docs/agent-admin.md`](docs/agent-admin.md).
+
+## Change history on every booking
+
+Each request carries its own record of who changed what: the customer (on the website, in the chat, from their
+private link or their confirm email), the owner, the crew, an outside AI agent, or the site itself when an
+unconfirmed request lapses. Each line has the time, the kind of actor, the sign-in address when there is one, and
+what happened in plain words. The owner's card shows it under a folded **History** line.
+
+- **Where:** `history` on the request (`src/lib/server/store.ts`), written in the same Firestore transaction as the
+  change. At most 50 lines are kept. Requests made before 0.13.0 have none.
+- **Rule:** lines are only added. `updateRequest` and `setRequestStatus` take the change to record; nothing edits
+  or removes a line.
+- **Who sees it:** the owner in full; an AI agent with people's addresses masked; the crew not at all.
+
+## Operations basics
+
+- **Health:** `GET /healthz` answers `{ok, version, env}` and touches no storage. Uptime checks and the build read it.
+- **After every deploy:** the build runs `scripts/deploy-check.mjs` against the service it just deployed: the
+  version and environment at `/healthz`, ten pages, the private pages refusing a stranger, the security headers,
+  and one price asked three ways (page, HTTP API, MCP) that must agree. It never books. By hand:
+  `node scripts/deploy-check.mjs https://lesspane.net --env staging`.
+- **Reporting a security problem:** `/.well-known/security.txt` (RFC 9116; `src/lib/security-txt.ts`).
+- **Limits shared by every instance:** the chat's and the agents' API's per-minute and per-day counts live in
+  Firestore (`ops_usage`, hashed addresses, two-day expiry), with each instance's own count as the fallback
+  (`SharedLimits` in `src/lib/server/assistant/limits.ts`).
+- **Keeping and deleting requests** (`src/lib/server/retention.ts`): a finished request (done or cancelled) is
+  deleted `retention.finishedMonths` (24, `src/lib/config.ts`) months after its visit day, checked
+  whenever the owner page loads, at most 50 a pass; open requests are never deleted by age. The owner can delete
+  one finished request sooner from its card (**Delete…**, a tick and a button). Both remove the calendar event and
+  log one line with the request's id and who deleted it, never the customer's details.
 
 ## The crew's page (`/crew`)
 
@@ -222,6 +281,9 @@ a visitor would otherwise never see:
   invoices, payments and expenses, and the visitor approves what it proposes. See `docs/operations-demo.md`.
 - **What the owner got:** straight after a booking, the thanks page shows the owner's alert email and calendar event
   for that booking. It needs the booking's private token, like the manage link, because it holds contact details.
+- **`/trust`:** who can see a booking and how each gets in, what is recorded, what the AI may and may not do, where
+  data lives, how a change is released, and what the demo has not been through. Which sign-in is on is read from
+  the running server, so the page (and `/built`) can't claim Google sign-in on a copy that uses the password.
 - **`/built`, how it's built:** the flow of one booking, the engineering under it, the stack, and links to the
   source and the assistant's evals.
 

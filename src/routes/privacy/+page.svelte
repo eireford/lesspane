@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Seo from '#lib/components/Seo.svelte';
-	import { business } from '#lib/config.ts';
+	import { business, retention } from '#lib/config.ts';
 
 	// What LessPane collects. Keep it true to the code: the booking form and store (src/lib/server/store.ts), email
 	// and calendar (email.ts, calendar.ts), the chat (ChatPanel.svelte keeps it in sessionStorage; chat.ts), and the
@@ -49,7 +49,9 @@
 		model on Google Cloud to write the answer. It isn't saved on the server, with one exception: a question about
 		who built {business.name} or getting an app like it (not a booking question) is written to the site's log,
 		alone and cut to one line, so the builder can follow up. The answer never is, and the log is kept for about
-		30 days. If the chat books a visit for you, the booking is saved as above.
+		30 days. If the chat books a visit for you, the booking is saved as above. For each
+		answer the log also notes that the model was called: how long it took, how many tokens it used and the names of
+		the tools it used (price, ZIP check, booking), never the words.
 	</p>
 
 	<h2>Server logs and cookies</h2>
@@ -58,10 +60,12 @@
 		fix problems. The only cookie is the owner's sign-in. There are no analytics or advertising tags.
 	</p>
 
-	<h2>Deleting your details</h2>
+	<h2>How long it's kept, and deleting your details</h2>
 	<p>
-		Nothing is sold or shared. To have a booking and your details deleted, email
-		<a href="mailto:{business.contactEmail}">{business.contactEmail}</a>.
+		Nothing is sold or shared. A booking that is finished or cancelled is deleted, with your details, {retention.finishedMonths}
+		months after its visit day. To have it deleted sooner, email
+		<a href="mailto:{business.contactEmail}">{business.contactEmail}</a>: the owner deletes it from the owner page,
+		and the only trace left is a log line with the booking's number, not your name or address.
 	</p>
 </section>
 

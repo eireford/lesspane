@@ -214,7 +214,7 @@ const confirmDeadline = (r: QuoteRequest) => new Date(Date.parse(r.created_at) +
 export async function expireIfStale(r: QuoteRequest, now = new Date()): Promise<QuoteRequest> {
 	if (r.status !== 'awaiting_customer' || confirmDeadline(r) > now) return r;
 	const fields = { status: 'cancelled' as const, cancel_reason: 'expired' };
-	await updateRequest(r.id, fields);
+	await updateRequest(r.id, fields, { by: 'system', what: `Lapsed: the customer did not confirm within ${agents.confirmHours} hours` });
 	return { ...r, ...fields };
 }
 
@@ -246,7 +246,50 @@ function view(r: QuoteRequest, origin: string, token: string) {
 	};
 }
 
-export type AgentContext = { origin: string; client: string };
+/**
+ * Who is calling. `verified` is set when the agent's app sent a token its person approved by email (oauth.ts):
+ * the email address it may act for. Without it the agent is anonymous, as before, and holds only booking tokens.
+ */
+export type AgentContext = { origin: string; client: string; verified?: { email: string; client: string } };
+
+/** The agent must be signed in for this. The routes turn it into a 401 that starts the OAuth flow. */
+export class SignInNeeded extends OrderError {
+	constructor() {
+		super(401, 'sign_in_needed', 'This needs your person to sign in: connect with OAuth (see /.well-known/oauth-protected-resource), then call again.');
+	}
+}
+
+/**
+ * A signed-in agent acts for one email address and no other. The booking's email defaults to it; a different one is
+ * refused, so an approval can't be used to book in someone else's name.
+ */
+function emailFor(input: Input, ctx: AgentContext): string {
+	const given = text(input.email).toLowerCase();
+	if (!ctx.verified) return given;
+	if (given && given !== ctx.verified.email) {
+		throw new OrderError(403, 'email_mismatch', `Your person signed in as ${ctx.verified.email}. Book with that address, or leave email out.`, { fields: { email: 'Must be the signed-in address.' } });
+	}
+	return ctx.verified.email;
+}
+
+/**
+ * A signed-in agent's list of its person's bookings, newest first. Bookings an agent made carry their
+ * booking_token (it is derived, never stored); ones made on the website have a link only the customer's email
+ * holds, so they are listed without one.
+ */
+export async function listMyBookings(ctx: AgentContext, now = new Date()) {
+	if (!ctx.verified) throw new SignInNeeded();
+	const mine = await Promise.all((await listRequestsByEmail(ctx.verified.email)).map((r) => expireIfStale(r, now)));
+	mine.sort((a, b) => b.created_at.localeCompare(a.created_at));
+	return {
+		email: ctx.verified.email,
+		bookings: mine.slice(0, 20).map((r) => {
+			if (r.source === 'agent') return view(r, ctx.origin, derivedManageToken(r.id));
+			const { booking_token: _t, manage_url: _u, ...rest } = view(r, ctx.origin, '');
+			return { ...rest, booking_token: null, note: 'Made on the website. Your person changes it from the link in their confirmation email.' };
+		})
+	};
+}
 
 /**
  * An agent asks for a visit for its customer. Saved as `awaiting_customer`; the customer gets an email to confirm it.
@@ -266,7 +309,7 @@ export async function requestBooking(input: Input, ctx: AgentContext, now = new 
 		);
 		if (earlier) {
 			const same =
-				earlier.email === text(input.email).toLowerCase() &&
+				earlier.email === emailFor(input, ctx) &&
 				earlier.preferred_date === text(input.preferred_date) &&
 				earlier.preferred_window === text(input.preferred_window);
 			if (!same) throw new OrderError(422, 'request_id_reused', 'This request_id and quote_id were already used for a different booking. Use a new request_id.');
@@ -296,7 +339,7 @@ export async function requestBooking(input: Input, ctx: AgentContext, now = new 
 		preferredWindow: text(input.preferred_window),
 		name: text(input.name),
 		phone: text(input.phone),
-		email: text(input.email),
+		email: emailFor(input, ctx),
 		notes: text(input.notes)
 	});
 	for (const a of job.addons) params.append('addons', a);
@@ -333,6 +376,7 @@ export async function requestBooking(input: Input, ctx: AgentContext, now = new 
 			source: 'agent',
 			agent_name: agentName,
 			agent_client: ctx.client.slice(0, 200),
+			...(ctx.verified && { agent_verified: true }),
 			confirm_hash: hashToken(confirmToken),
 			quote_hash: quoteHash,
 			...(requestId && { idempotency_key: requestId })
@@ -364,7 +408,11 @@ export async function getBooking(token: string, origin: string, now = new Date()
 }
 
 /** A new day or time. Agent requests not yet confirmed stay waiting; others go back to `new` for the owner. */
-export async function rescheduleBooking(token: string, input: Input, origin: string, now = new Date()) {
+/** Who is changing a booking through its token: the customer on the manage page (the default), or an agent's API call. */
+export type Actor = { by: 'customer' | 'agent'; who?: string };
+const how = (a: Actor) => (a.by === 'agent' ? 'by an AI agent holding the booking token' : 'from their private link');
+
+export async function rescheduleBooking(token: string, input: Input, origin: string, now = new Date(), actor: Actor = { by: 'customer' }) {
 	const r = await byToken(token, now);
 	if (!changeable(r, now)) throw new OrderError(409, 'not_changeable', `This booking can't be changed online any more. Email ${business.contactEmail}.`);
 	checkWeekday(input);
@@ -377,17 +425,20 @@ export async function rescheduleBooking(token: string, input: Input, origin: str
 		status: waiting ? ('awaiting_customer' as const) : ('new' as const)
 	};
 	const next = { ...r, ...fields };
-	await updateRequest(r.id, fields);
+	await updateRequest(r.id, fields, {
+		...actor,
+		what: `Moved to ${when.value.preferredDate}, ${when.value.preferredWindow}, ${how(actor)}${waiting ? '' : '; back to new for the owner to confirm'}`
+	});
 	await notifyCustomerChange(next, origin, 'rescheduled', { tellOwner: !waiting });
 	if (!waiting) await keepCalendar(next, origin);
 	return { ...view(next, origin, token), next_step: nextStep(next) };
 }
 
-export async function cancelBooking(token: string, origin: string, now = new Date()) {
+export async function cancelBooking(token: string, origin: string, now = new Date(), actor: Actor = { by: 'customer' }) {
 	const r = await byToken(token, now);
 	if (!changeable(r, now)) throw new OrderError(409, 'not_changeable', `This booking can't be changed online any more. Email ${business.contactEmail}.`);
 	const next = { ...r, status: 'cancelled' as const };
-	await updateRequest(r.id, { status: 'cancelled' });
+	await updateRequest(r.id, { status: 'cancelled' }, { ...actor, what: `Cancelled ${how(actor)}` });
 	await notifyCustomerChange(next, origin, 'cancelled', { tellOwner: r.status !== 'awaiting_customer' });
 	await keepCalendar(next, origin);
 	return { ...view(next, origin, token), next_step: 'Cancelled. Nothing more to do.' };
@@ -411,7 +462,7 @@ export async function confirmByCustomer(token: string, origin: string, now = new
 	if (!r) return null;
 	if (r.status !== 'awaiting_customer') return r;
 	const next = { ...r, status: 'new' as const };
-	await updateRequest(r.id, { status: 'new' });
+	await updateRequest(r.id, { status: 'new' }, { by: 'customer', what: 'Confirmed the assistant\'s request from their email' });
 	await notifyOwnerOfRequest(next, origin);
 	await keepCalendar(next, origin);
 	return next;
@@ -423,7 +474,7 @@ export async function declineByCustomer(token: string, origin = '', now = new Da
 	if (!r) return null;
 	if (r.status !== 'awaiting_customer') return r;
 	const fields = { status: 'cancelled' as const, cancel_reason: 'declined' };
-	await updateRequest(r.id, fields);
+	await updateRequest(r.id, fields, { by: 'customer', what: 'Said they did not ask for this; cancelled' });
 	console.warn(`[agents] customer declined a request from agent "${r.agent_name}" (${r.agent_client})`);
 	const next = { ...r, ...fields };
 	await notifyOwnerOfDecline(next, origin);

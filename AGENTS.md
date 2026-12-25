@@ -19,6 +19,11 @@ that theme's lessons.
 
 - `npm run dev`: dev server on http://localhost:5173 (file storage, emails to console)
 - `npm run verify`: type check + unit tests + build. Run before committing.
+- Every pull request is checked by GitHub Actions (`.github/workflows/check.yml`): the audit, `verify`, then the
+  production build is started and played as a customer in a browser and as an outside AI agent, both booking.
+  Wait for it to pass before merging. To run the same thing locally, start `npm start` (the build, through
+  `server.js`) with `STORAGE=file` and point `npm run smoke` and `npm run smoke:agent` at it: the dev server skips
+  some of SvelteKit's request checks, so a pass there proves less.
 - `npm run smoke`: headless Chromium plays every control; needs the dev server running. Add `-- --book` to
   also submit a booking, and `-- --chat` to ask the chat assistant a question (a real Gemini call; needs
   credentials). Screenshots land in `.shots/`; read them to check visual changes.
@@ -29,6 +34,8 @@ that theme's lessons.
   Google ID token from your gcloud sign-in; staging by default, `--prod` for lesspane.com. Read-only plus the
   screenshot test, customers masked. Design and rules: `docs/agent-admin.md`; the rules themselves are `AGENT_RULES`
   in `src/lib/server/admin-access.ts`.
+- `npm run smoke:oauth -- --url <built server> --log <its output>`: plays an app signing its person in to the MCP
+  server, end to end. Run it against the built server (`node --env-file=.env server.js`), not the dev server.
 - `npm run smoke:agent`: plays an outside AI agent over MCP and the HTTP API; needs the dev server running. Add
   `-- --book --log <file>` (the dev server's output) to book, confirm as the customer and cancel, locally only.
 
@@ -54,10 +61,16 @@ that theme's lessons.
   `/agents/demo` shows it to people; its content is in `src/lib/agent-demo.ts`. When someone tries an assistant by
   hand, update that maker's `checked` line (and the test that guards it), and recheck the setup steps against the
   maker's help page now and then: their menus change.
+- Agents may sign in (OAuth on `/mcp`, `src/lib/server/oauth.ts`, `docs/agent-identity.md`): optional, proves an
+  email address by a link sent to it, one hour, nothing stored but single-use marks. A signed-in agent books only
+  for that address, and the customer's emailed confirmation stays.
 - The back-office assistant demo (`/owner/assistant`, `src/lib/server/ops/`, `/api/ops`, showcase only): Claude
   runs a sandbox of made-up records through 23 tools; anything that reaches a customer goes through the approval
   queue, including review requests and public replies to reviews (the review link is `opsDemo.reviewUrl`, a sample). Prices only from `computeQuote`; outside text is untrusted. Run `npm run evals:ops` (real Claude, about
   $0.25) when the prompt, tools or model change. Design: `docs/operations-demo.md`.
+- Every call to a model goes through `modelCallLine` (`src/lib/server/model-log.ts`): one log line with the trace
+  id, outcome, tool names, tokens and time, never the words. A new model call must log one too. `/evals` shows the
+  recorded eval results from `evals/results/`; `npm run evals:ops` rewrites `ops.json`, so commit it after a run.
 - Limit alerts (`src/lib/server/alerts.ts`): call `limitReached(kind)` wherever a limit refuses a request. It logs a
   `limit-events` line every time and, the first time each limit is reached on a UTC day, emails the owner
   `[LessPane] Limit reached: <which limit>` (deduplicated in Firestore `limit_alerts`). Add new limits to `LimitKind`.
@@ -67,6 +80,22 @@ that theme's lessons.
   The crew sees everything pertinent to the job (name, phone, address, the job, the price to collect, notes) and
   not the email, the booking's source or the link hashes; add a field to `crewView` only on purpose, with its test.
   `/owner/crew` is the demo copy, from the sample requests.
+- Every request keeps a change history (`history` on `QuoteRequest`, `src/lib/server/store.ts`): who (customer,
+  owner, crew, AI agent or the site), when and what. A change a person, an agent or the site decides goes through
+  `updateRequest(id, fields, change)` or `setRequestStatus(id, status, change)` so it leaves a line; only
+  bookkeeping (the calendar event's id) omits `change`. Lines are added, never edited. The owner's card shows it
+  folded; the agent sees the people in it masked; the crew doesn't get it.
+- Requests are deleted only through `src/lib/server/retention.ts`: by age (`retention.finishedMonths` in `config.ts`,
+  finished requests only) or by the owner from a finished request's card. A deletion's log line never carries the
+  customer's details. Limits that guard cost are counted across instances (`SharedLimits`); add a new one there.
+- `scripts/deploy-check.mjs` runs in the build after each deploy and fails it if the wrong version is serving or a
+  part of the site misbehaves. Add a check there when you add a public route or a way in; it must stay read-only.
+- `/trust` states who sees what, what is recorded, what the AI may do and where data lives. It is a set of claims:
+  when you change access, logging, retention, a model or an outside service, change the page in the same pull
+  request, and never state there what the running server doesn't do.
+- The production entry is `server.js`, not `build/`: it lets the doors for other people's software (`/api/v1`,
+  `/mcp`, `/oauth/token`, `/oauth/register`) take a POST with a form or no content type, which SvelteKit otherwise
+  refuses from another origin. Add a path there only if it reads no cookie.
 - No customer accounts: customers manage a booking through the private `/manage/<token>` link from their email.
   Store only the token's hash, never the token.
 - Google Workspace (Gmail send, Calendar, /admin sign-in) is optional and env-driven; locally it's all off

@@ -2,10 +2,18 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import Icon, { type IconName } from '#lib/components/Icon.svelte';
 	import { assistant, business } from '#lib/config.ts';
+	import type { PageData } from './$types';
 
 	// "How it's built": what LessPane does for a small business, and the engineering under it, for hiring
 	// managers and would-be clients. Every claim here is checkable in the source (README, cloudbuild.yaml).
 	const showcase = business.showcase;
+	let { data }: { data: PageData } = $props();
+	/** How the owner signs in on this copy of the site, as the server reports it. */
+	const ownerSignIn = $derived(
+		data.googleSignIn
+			? 'The owner signs in with Google.'
+			: 'Google sign-in for the owner and the crew is built; this copy still uses a password until its Google client is set up.'
+	);
 
 	const flow: { icon: IconName; title: string; text: string }[] = [
 		{ icon: 'home', title: 'The customer describes the house', text: 'Floors, sides and windows per side, by swipe, tap or keyboard. Or a ready-made package, or a chat.' },
@@ -14,7 +22,7 @@
 		{ icon: 'mail', title: 'The owner hears about it', text: 'An email alert and a tentative Google Calendar event. Confirming in the owner page makes the event solid.' }
 	];
 
-	const points: { icon: IconName; title: string; text: string }[] = [
+	const points: { icon: IconName; title: string; text: string }[] = $derived([
 		{
 			icon: 'check',
 			title: 'Prices are never taken from the browser',
@@ -28,12 +36,12 @@
 		{
 			icon: 'chat',
 			title: 'An assistant that cannot make up a price',
-			text: `The "Ask us" chat is Gemini on Vertex AI. It prices, checks ZIP codes and books only through tools that call the site's own code, confirms before booking, and has usage limits (${assistant.requestsPerMinute} requests a minute per visitor, ${assistant.dailyModelCalls} model calls a day per server).`
+			text: `The "Ask us" chat is Gemini on Vertex AI. It prices, checks ZIP codes and books only through tools that call the site's own code, confirms before booking, and has usage limits (${assistant.requestsPerMinute} requests a minute per visitor, ${assistant.dailyModelCalls} model calls a day, counted across every server).`
 		},
 		{
 			icon: 'mail',
 			title: 'Google Workspace without key files',
-			text: 'Gmail sending and Calendar sync use keyless domain-wide delegation: the server signs short-lived tokens through Google’s IAM API, so no key file exists. The owner signs in with Google. A failed email or calendar call is logged and never loses a booking.'
+			text: `Gmail sending and Calendar sync use keyless domain-wide delegation: the server signs short-lived tokens through Google’s IAM API, so no key file exists. ${ownerSignIn} A failed email or calendar call is logged and never loses a booking.`
 		},
 		{
 			icon: 'up',
@@ -60,7 +68,7 @@
 			title: 'Other people’s AI assistants can order too',
 			text: 'An MCP server and an HTTP API let someone’s own assistant price and request a visit, through the same pricing and checks. The customer confirms each request from an email the agent never sees, and evals have a real model order as an agent would.'
 		}
-	];
+	]);
 </script>
 
 <Seo path="/built" title="How it's built · LessPane demo" description="How LessPane works: instant quotes, booking without accounts, an AI assistant that prices through tested code, and a staging-first release pipeline on Google Cloud." type="article" />
@@ -112,7 +120,7 @@
 		<dt>Data</dt><dd>Firestore, with rules that deny every direct client access</dd>
 		<dt>AI</dt><dd>Gemini ({assistant.model}) on Vertex AI, with function calling</dd>
 		<dt>Hosting</dt><dd>Cloud Run (scales to zero), Cloud Build, Artifact Registry, Secret Manager</dd>
-		<dt>Google Workspace</dt><dd>Gmail API, Calendar API, Google sign-in for the owner</dd>
+		<dt>Google Workspace</dt><dd>Gmail API, Calendar API, Google sign-in for the owner and crew{data.googleSignIn ? '' : ' (built; not switched on for this copy)'}</dd>
 		<dt>Cost</dt><dd>At demo traffic it runs inside Google Cloud's free allowances; the domain is the real cost</dd>
 	</dl>
 </section>
@@ -121,10 +129,11 @@
 	<h2 id="more" class="head"><Icon name="window" size={20} /> See more</h2>
 	<ul>
 		<li><a href={showcase.sourceUrl}>The source on GitHub</a>: README, tests and pipeline</li>
-		<li><a href={showcase.evalsUrl}>The assistant's evals</a>: how its answers are tested</li>
+		<li><a href="/evals">How the AI is tested and watched</a>: the evals' last recorded results, and what is logged for every model call; the chat's suite is in <a href={showcase.evalsUrl}>its own repository</a></li>
 		<li><a href="/agents/demo">Watch an AI assistant book a cleaning</a>: how an assistant finds LessPane and orders, for Claude, ChatGPT, Gemini, Copilot, Le Chat and Muse; the guide written for agents is <a href="/agents">/agents</a></li>
 		<li><a href={showcase.builtByUrl}>{showcase.builtBy}'s résumé</a>, with its own AI assistant that answers questions about it</li>
 		<li><a href="/owner/crew">What the crew sees</a>: a third kind of sign-in, limited to today's and tomorrow's visits, with everything the job needs and none of the owner's other pages</li>
+		<li><a href="/trust">Who sees what, and what the AI may do</a>: access, records, where data lives, and what this demo has not been through</li>
 		<li><a href="/video">A 37-second video</a> for business owners, and <a href="/deck">the feature tour</a></li>
 	</ul>
 	<p class="by">

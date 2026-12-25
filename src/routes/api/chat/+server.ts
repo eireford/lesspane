@@ -4,6 +4,7 @@ import { AssistantError, answer, type ChatMessage } from '#lib/server/assistant/
 import { logChatLead } from '#lib/server/assistant/leads.ts';
 import { chatLimits as limits, clientIp } from '#lib/server/assistant/limits.ts';
 import { limitReached } from '#lib/server/alerts.ts';
+import { traceId } from '#lib/server/model-log.ts';
 import type { RequestHandler } from './$types';
 
 // POST /api/chat {messages: [{role: "user" | "model", text}]} → 200 {reply} | 4xx/5xx {error}.
@@ -38,7 +39,7 @@ function parseMessages(body: unknown): ChatMessage[] | string {
 
 export const POST: RequestHandler = async ({ request, url, getClientAddress }) => {
 	// Every request counts, valid or not.
-	if (!limits.allowRequest(clientIp(request, getClientAddress))) {
+	if (!(await limits.allowRequest(clientIp(request, getClientAddress)))) {
 		await limitReached('chat-per-minute');
 		return error(429, 'Too many messages at once. Please wait a minute and try again.', { 'Retry-After': '60' });
 	}
@@ -57,9 +58,12 @@ export const POST: RequestHandler = async ({ request, url, getClientAddress }) =
 	// Interest in the builder (not bookings) goes in the daily digest (hub docs/notifications.md).
 	logChatLead(messages[messages.length - 1].text);
 
+	// One id for this turn: every model call it makes is logged under it (model-log.ts), and the visitor's browser
+	// gets it back, so "the chat said something odd at 3pm" can be matched to what the model was asked to do.
+	const trace = traceId(request);
 	try {
-		const reply = await answer(messages, { origin: url.origin, allowModelCall: () => limits.allowModelCall() });
-		return json({ reply }, { headers: { 'cache-control': 'no-store' } });
+		const reply = await answer(messages, { origin: url.origin, allowModelCall: () => limits.allowModelCall(), trace });
+		return json({ reply, trace }, { headers: { 'cache-control': 'no-store', 'x-trace-id': trace } });
 	} catch (e) {
 		if (!(e instanceof AssistantError)) throw e;
 		if (e.reason === 'daily_limit') await limitReached('chat-daily');

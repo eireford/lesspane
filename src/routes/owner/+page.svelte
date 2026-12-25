@@ -25,7 +25,20 @@
 
 	// Local copies of each status, so a change shows everywhere on the page.
 	let statuses = $state<Record<string, RequestStatus>>({});
-	const requests = $derived(data.requests.map((r) => ({ ...r, status: statuses[r.id] ?? r.status })));
+	// A change made here adds a line to the request's history, as the real owner page does. Nothing is saved.
+	let changed = $state<Record<string, string>>({});
+	const requests = $derived(
+		data.requests.map((r) => {
+			const status = statuses[r.id] ?? r.status;
+			return status === r.status
+				? r
+				: { ...r, status, history: [...(r.history ?? []), { at: changed[r.id], by: 'owner' as const, who: 'you, in this demo', what: `Status changed from ${r.status} to ${status}` }] };
+		})
+	);
+	function setStatus(id: string, status: RequestStatus) {
+		changed[id] = new Date().toISOString();
+		statuses[id] = status;
+	}
 
 	const groups = $derived(groupRequests(requests));
 	const waiting = $derived(requests.filter((r) => r.status === 'new').length);
@@ -114,14 +127,14 @@
 				<select
 					aria-label="Status for {displayName(r)}"
 					value={r.status}
-					onchange={(e) => (statuses[r.id] = e.currentTarget.value as RequestStatus)}
+					onchange={(e) => setStatus(r.id, e.currentTarget.value as RequestStatus)}
 				>
 					{#each data.statuses as s}
 						<option value={s}>{s}</option>
 					{/each}
 				</select>
 				{#if r.status === 'new'}
-					<button type="button" class="btn ghost confirm" onclick={() => (statuses[r.id] = 'confirmed')}>
+					<button type="button" class="btn ghost confirm" onclick={() => setStatus(r.id, 'confirmed')}>
 						<Icon name="check" size={18} /> Confirm
 					</button>
 				{/if}

@@ -22,8 +22,10 @@ ENV NODE_ENV=production \
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/build ./build
+# server.js starts ./build and lets the doors for other people's software take posts SvelteKit would refuse (see the file).
+COPY --from=build /app/server.js ./
 # Writable spot for STORAGE=file when running the image locally (Cloud Run uses Firestore).
 RUN mkdir -p .data && chown node:node .data
 USER node
 EXPOSE 8080
-CMD ["node", "build"]
+CMD ["node", "server.js"]

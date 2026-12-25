@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Content } from '@google/genai';
 
-vi.mock('$app/env/private', () => ({}));
+vi.mock('$app/env/private', () => ({ GEMINI_MODEL: undefined, GOOGLE_CLOUD_PROJECT: undefined }));
 
 const saved: Record<string, unknown>[] = [];
 vi.mock('../store.ts', () => ({
@@ -16,7 +16,8 @@ vi.mock('../calendar.ts', () => ({ syncEvent: vi.fn(async () => null) }));
 
 const { answer, AssistantError, REFUSAL } = await import('./chat.ts');
 const { runTool } = await import('./tools.ts');
-const { ChatLimits, clientIp } = await import('./limits.ts');
+const { ChatLimits, SharedLimits, clientIp } = await import('./limits.ts');
+const { MemoryStore } = await import('../ops/store.ts');
 const { systemInstruction } = await import('./knowledge.ts');
 const { computeQuote } = await import('#lib/pricing.ts');
 
@@ -144,6 +145,84 @@ describe('knowledge', () => {
 		expect(text).toContain('DEMO MODE');
 		expect(text).toContain('Times: Morning (8am–12pm) and Afternoon (12pm–5pm).');
 		expect(text).not.toMatch(/\$\{|undefined|NaN/);
+	});
+});
+
+describe('limits shared across instances', () => {
+	const t = Date.UTC(2026, 11, 24, 12, 0, 30);
+
+	it('two instances together allow what one would', async () => {
+		const store = new MemoryStore();
+		const a = new SharedLimits('chat', 2, 3, () => store);
+		const b = new SharedLimits('chat', 2, 3, () => store);
+		expect([await a.allowRequest('1.1.1.1', t), await b.allowRequest('1.1.1.1', t), await a.allowRequest('1.1.1.1', t)]).toEqual([true, true, false]);
+		expect(await b.allowRequest('2.2.2.2', t)).toBe(true); // another visitor
+		expect(await b.allowRequest('1.1.1.1', t + 60_000)).toBe(true); // the next minute
+		expect([await a.allowModelCall(t), await b.allowModelCall(t), await a.allowModelCall(t), await b.allowModelCall(t)]).toEqual([true, true, true, false]);
+		expect(await a.allowModelCall(t + 86_400_000)).toBe(true); // the next day
+	});
+
+	it('counts the chat and the agents’ API apart', async () => {
+		const store = new MemoryStore();
+		const chat = new SharedLimits('chat', 1, 1, () => store);
+		const agents = new SharedLimits('agents', 1, Number.POSITIVE_INFINITY, () => store);
+		expect(await chat.allowRequest('1.1.1.1', t)).toBe(true);
+		expect(await agents.allowRequest('1.1.1.1', t)).toBe(true);
+		expect(await chat.allowRequest('1.1.1.1', t)).toBe(false);
+		expect(await agents.allowModelCall(t)).toBe(true); // no daily cap: nothing to count
+	});
+
+	it('never stores an address', async () => {
+		const keys: string[] = [];
+		const store = new MemoryStore();
+		const take = store.take.bind(store);
+		store.take = (key, ...rest) => (keys.push(key), take(key, ...rest));
+		await new SharedLimits('chat', 5, 5, () => store).allowRequest('203.0.113.77', t);
+		expect(keys).toHaveLength(1);
+		expect(keys[0]).not.toContain('203.0.113.77');
+		expect(keys[0]).toMatch(/^2026-12-24T12:00_chat_[0-9a-f]{20}$/);
+	});
+
+	it('falls back to its own count when the store fails, and still limits', async () => {
+		const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const broken = { take: async () => Promise.reject(new Error('firestore down')) } as unknown as InstanceType<typeof MemoryStore>;
+		const limits = new SharedLimits('chat', 2, 1, () => broken);
+		expect([await limits.allowRequest('1.1.1.1', t), await limits.allowRequest('1.1.1.1', t), await limits.allowRequest('1.1.1.1', t)]).toEqual([true, true, false]);
+		expect([await limits.allowModelCall(t), await limits.allowModelCall(t)]).toEqual([true, false]);
+		spy.mockRestore();
+	});
+});
+
+describe('what is logged for each model call', () => {
+	it('is one record per call with the same trace, the tool names and the tokens, and none of the words', async () => {
+		const secret = 'My gate code is 4471 and I live at 9 Private Lane';
+		const logged: Record<string, unknown>[] = [];
+		let n = 0;
+		const generate = async () =>
+			++n === 1
+				? { functionCalls: [{ id: 'c1', name: 'estimate_price', args: { windows: 12, stories: 1, service: 'exterior', addons: [] } }], usage: { input_tokens: 800, output_tokens: 20 } }
+				: { text: 'That would be $120. SECRET-ANSWER', usage: { input_tokens: 950, output_tokens: 15, thinking_tokens: 4 } };
+		await answer([{ role: 'user', text: secret }], { origin: 'x', allowModelCall: () => true, generate, trace: 'f'.repeat(32), log: (c) => void logged.push(c) });
+
+		expect(logged.map((c) => [c.round, c.outcome, c.trace])).toEqual([
+			[1, 'tools', 'f'.repeat(32)],
+			[2, 'answer', 'f'.repeat(32)]
+		]);
+		expect(logged[0]).toMatchObject({ assistant: 'chat', tools: ['estimate_price'], input_tokens: 800, output_tokens: 20 });
+		expect(logged[1]).toMatchObject({ input_tokens: 950, thinking_tokens: 4 });
+		expect(typeof logged[0].ms).toBe('number');
+		expect(JSON.stringify(logged)).not.toMatch(/gate code|4471|Private Lane|SECRET-ANSWER|\$120|"windows"/);
+	});
+
+	it('records a failed call and a blocked one', async () => {
+		const logged: Record<string, unknown>[] = [];
+		const log = (c: Record<string, unknown>) => void logged.push(c);
+		const messages = [{ role: 'user' as const, text: 'Hi' }];
+		const quiet = [vi.spyOn(console, 'error').mockImplementation(() => {}), vi.spyOn(console, 'warn').mockImplementation(() => {})];
+		await answer(messages, { origin: 'x', allowModelCall: () => true, generate: async () => Promise.reject(new Error('down')), log }).catch(() => {});
+		await answer(messages, { origin: 'x', allowModelCall: () => true, generate: async () => ({ blocked: 'SAFETY' }), log });
+		quiet.forEach((q) => q.mockRestore());
+		expect(logged.map((c) => c.outcome)).toEqual(['error', 'blocked']);
 	});
 });
 
