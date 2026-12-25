@@ -18,7 +18,7 @@ function route(method: string, path: string) {
 }
 
 const handle: RequestHandler = async ({ request, params, url, getClientAddress }) => {
-	if (!allowAgentRequest(request, getClientAddress)) return tooMany();
+	if (!(await allowAgentRequest(request, getClientAddress))) return tooMany();
 	const found = route(request.method, `/${params.path}`);
 	if (!found) {
 		return json({ error: { code: 'not_found', message: `No such operation. See ${url.origin}/openapi.json.` } }, { status: 404 });

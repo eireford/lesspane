@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { agents, pricing, business } from '#lib/config.ts';
 import { PACKAGES } from '#lib/layout.ts';
-import { ChatLimits, clientIp } from './assistant/limits';
+import { SharedLimits, clientIp } from './assistant/limits';
 import { limitReached } from './alerts.ts';
 import {
 	OrderError,
@@ -184,8 +184,8 @@ export async function runAgentTool(name: string, args: Record<string, unknown>, 
 	}
 }
 
-/** The API and MCP share one per-IP limit. Counts live in memory, per instance, like the chat's. */
-export const agentLimits = new ChatLimits(agents.requestsPerMinute, Number.POSITIVE_INFINITY);
+/** The API and MCP share one per-IP limit, counted across instances like the chat's. */
+export const agentLimits = new SharedLimits('agents', agents.requestsPerMinute, Number.POSITIVE_INFINITY);
 
 export const allowAgentRequest = (request: Request, getClientAddress: () => string) =>
 	agentLimits.allowRequest(clientIp(request, getClientAddress));

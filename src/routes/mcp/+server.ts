@@ -27,7 +27,7 @@ const tools = () =>
 	}));
 
 export const POST: RequestHandler = async ({ request, url, getClientAddress }) => {
-	if (!allowAgentRequest(request, getClientAddress)) return tooMany();
+	if (!(await allowAgentRequest(request, getClientAddress))) return tooMany();
 	const asked = request.headers.get('mcp-protocol-version');
 	if (asked && !VERSIONS.includes(asked)) return failure(null, -32600, `Unsupported MCP-Protocol-Version ${asked}.`, 400);
 

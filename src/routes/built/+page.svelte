@@ -28,7 +28,7 @@
 		{
 			icon: 'chat',
 			title: 'An assistant that cannot make up a price',
-			text: `The "Ask us" chat is Gemini on Vertex AI. It prices, checks ZIP codes and books only through tools that call the site's own code, confirms before booking, and has usage limits (${assistant.requestsPerMinute} requests a minute per visitor, ${assistant.dailyModelCalls} model calls a day per server).`
+			text: `The "Ask us" chat is Gemini on Vertex AI. It prices, checks ZIP codes and books only through tools that call the site's own code, confirms before booking, and has usage limits (${assistant.requestsPerMinute} requests a minute per visitor, ${assistant.dailyModelCalls} model calls a day, counted across every server).`
 		},
 		{
 			icon: 'mail',

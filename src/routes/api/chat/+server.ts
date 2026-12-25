@@ -38,7 +38,7 @@ function parseMessages(body: unknown): ChatMessage[] | string {
 
 export const POST: RequestHandler = async ({ request, url, getClientAddress }) => {
 	// Every request counts, valid or not.
-	if (!limits.allowRequest(clientIp(request, getClientAddress))) {
+	if (!(await limits.allowRequest(clientIp(request, getClientAddress)))) {
 		await limitReached('chat-per-minute');
 		return error(429, 'Too many messages at once. Please wait a minute and try again.', { 'Retry-After': '60' });
 	}

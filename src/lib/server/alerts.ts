@@ -36,7 +36,7 @@ export function limitInfo(kind: LimitKind): LimitInfo {
 		},
 		'chat-daily': {
 			name: 'chat assistant, answers per day',
-			limit: `${assistant.dailyModelCalls} Gemini calls a day per instance`,
+			limit: `${assistant.dailyModelCalls} Gemini calls a day, all instances together`,
 			setting: 'assistant.dailyModelCalls in src/lib/config.ts'
 		},
 		'agents-per-minute': {

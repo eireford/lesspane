@@ -16,7 +16,8 @@ vi.mock('../calendar.ts', () => ({ syncEvent: vi.fn(async () => null) }));
 
 const { answer, AssistantError, REFUSAL } = await import('./chat.ts');
 const { runTool } = await import('./tools.ts');
-const { ChatLimits, clientIp } = await import('./limits.ts');
+const { ChatLimits, SharedLimits, clientIp } = await import('./limits.ts');
+const { MemoryStore } = await import('../ops/store.ts');
 const { systemInstruction } = await import('./knowledge.ts');
 const { computeQuote } = await import('#lib/pricing.ts');
 
@@ -144,6 +145,51 @@ describe('knowledge', () => {
 		expect(text).toContain('DEMO MODE');
 		expect(text).toContain('Times: Morning (8am–12pm) and Afternoon (12pm–5pm).');
 		expect(text).not.toMatch(/\$\{|undefined|NaN/);
+	});
+});
+
+describe('limits shared across instances', () => {
+	const t = Date.UTC(2026, 11, 24, 12, 0, 30);
+
+	it('two instances together allow what one would', async () => {
+		const store = new MemoryStore();
+		const a = new SharedLimits('chat', 2, 3, () => store);
+		const b = new SharedLimits('chat', 2, 3, () => store);
+		expect([await a.allowRequest('1.1.1.1', t), await b.allowRequest('1.1.1.1', t), await a.allowRequest('1.1.1.1', t)]).toEqual([true, true, false]);
+		expect(await b.allowRequest('2.2.2.2', t)).toBe(true); // another visitor
+		expect(await b.allowRequest('1.1.1.1', t + 60_000)).toBe(true); // the next minute
+		expect([await a.allowModelCall(t), await b.allowModelCall(t), await a.allowModelCall(t), await b.allowModelCall(t)]).toEqual([true, true, true, false]);
+		expect(await a.allowModelCall(t + 86_400_000)).toBe(true); // the next day
+	});
+
+	it('counts the chat and the agents’ API apart', async () => {
+		const store = new MemoryStore();
+		const chat = new SharedLimits('chat', 1, 1, () => store);
+		const agents = new SharedLimits('agents', 1, Number.POSITIVE_INFINITY, () => store);
+		expect(await chat.allowRequest('1.1.1.1', t)).toBe(true);
+		expect(await agents.allowRequest('1.1.1.1', t)).toBe(true);
+		expect(await chat.allowRequest('1.1.1.1', t)).toBe(false);
+		expect(await agents.allowModelCall(t)).toBe(true); // no daily cap: nothing to count
+	});
+
+	it('never stores an address', async () => {
+		const keys: string[] = [];
+		const store = new MemoryStore();
+		const take = store.take.bind(store);
+		store.take = (key, ...rest) => (keys.push(key), take(key, ...rest));
+		await new SharedLimits('chat', 5, 5, () => store).allowRequest('203.0.113.77', t);
+		expect(keys).toHaveLength(1);
+		expect(keys[0]).not.toContain('203.0.113.77');
+		expect(keys[0]).toMatch(/^2026-12-24T12:00_chat_[0-9a-f]{20}$/);
+	});
+
+	it('falls back to its own count when the store fails, and still limits', async () => {
+		const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const broken = { take: async () => Promise.reject(new Error('firestore down')) } as unknown as InstanceType<typeof MemoryStore>;
+		const limits = new SharedLimits('chat', 2, 1, () => broken);
+		expect([await limits.allowRequest('1.1.1.1', t), await limits.allowRequest('1.1.1.1', t), await limits.allowRequest('1.1.1.1', t)]).toEqual([true, true, false]);
+		expect([await limits.allowModelCall(t), await limits.allowModelCall(t)]).toEqual([true, false]);
+		spy.mockRestore();
 	});
 });
 

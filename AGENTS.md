@@ -67,6 +67,11 @@ that theme's lessons.
   The crew sees everything pertinent to the job (name, phone, address, the job, the price to collect, notes) and
   not the email, the booking's source or the link hashes; add a field to `crewView` only on purpose, with its test.
   `/owner/crew` is the demo copy, from the sample requests.
+- Requests are deleted only through `src/lib/server/retention.ts`: by age (`retention.finishedMonths` in `config.ts`,
+  finished requests only) or by the owner from a finished request's card. A deletion's log line never carries the
+  customer's details. Limits that guard cost are counted across instances (`SharedLimits`); add a new one there.
+- `scripts/deploy-check.mjs` runs in the build after each deploy and fails it if the wrong version is serving or a
+  part of the site misbehaves. Add a check there when you add a public route or a way in; it must stay read-only.
 - No customer accounts: customers manage a booking through the private `/manage/<token>` link from their email.
   Store only the token's hash, never the token.
 - Google Workspace (Gmail send, Calendar, /admin sign-in) is optional and env-driven; locally it's all off

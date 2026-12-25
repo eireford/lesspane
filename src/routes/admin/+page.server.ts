@@ -2,6 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { syncEvent } from '#lib/server/calendar.ts';
 import { maskForAgent } from '#lib/server/admin-access.ts';
 import { expireAll } from '#lib/server/orders.ts';
+import { deleteByOwner, purgeExpired } from '#lib/server/retention.ts';
 import { getRequest, listRequests, requestStatuses, setRequestStatus, updateRequest } from '#lib/server/store.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -11,6 +12,8 @@ type OwnerStatus = (typeof requestStatuses)[number];
 export const load: PageServerLoad = async ({ setHeaders, locals }) => {
 	setHeaders({ 'cache-control': 'no-store' });
 	// Agent requests the customer never confirmed lapse here too, not only when someone opens their link.
+	// Finished requests past the retention period are deleted here too (retention.ts): no scheduler to run or pay for.
+	await purgeExpired();
 	const requests = await expireAll(await listRequests());
 	// An AI agent reads the list with customers' contact details masked, and can't change anything.
 	const agent = locals.adminKind === 'agent';
@@ -43,5 +46,13 @@ export const actions: Actions = {
 		if (!r || r.source !== 'agent') return fail(400, { message: 'Invalid update.' });
 		await updateRequest(id, { phone_checked_at: form.get('checked') === 'on' ? new Date().toISOString() : '' });
 		return { updated: id };
+	},
+	/** The owner deletes a finished request and the customer's details with it, for a customer who asked. */
+	delete: async ({ request, locals }) => {
+		const form = await request.formData();
+		const id = String(form.get('id') ?? '');
+		if (form.get('sure') !== 'on') return fail(400, { message: 'Tick the box to delete.' });
+		if (!(await deleteByOwner(id, locals.admin ?? 'owner'))) return fail(400, { message: 'Only a finished request (done or cancelled) can be deleted.' });
+		return { deleted: id };
 	}
 };
