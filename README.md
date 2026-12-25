@@ -113,7 +113,8 @@ the services and how LessPane works, answers window-cleaning questions, estimate
   **[docs/assistant-questions.md](docs/assistant-questions.md)**, and the steps before going live in
   **[docs/launch-checklist.md](docs/launch-checklist.md)**.
 - **Usage limits:** 1,000 characters per message, 40 messages per conversation, 10 requests per visitor IP per
-  minute (429), and 500 Gemini calls per instance per day (503).
+  minute (429), and 500 Gemini calls a day (503). Both are counted in Firestore (`ops_usage`), so every instance
+  shares them; if Firestore fails, each instance falls back to its own count.
 - **Locally:** chat needs Google credentials (`gcloud auth application-default login`) and
   `GOOGLE_CLOUD_PROJECT=lesspane`. Without them the panel shows "isn't available" and the rest of the site works.
 - **Testing:** `npm run smoke -- --chat` asks it a question in the browser (a real Gemini call).
@@ -203,6 +204,23 @@ what happened in plain words. The owner's card shows it under a folded **History
 - **Rule:** lines are only added. `updateRequest` and `setRequestStatus` take the change to record; nothing edits
   or removes a line.
 - **Who sees it:** the owner in full; an AI agent with people's addresses masked; the crew not at all.
+
+## Operations basics
+
+- **Health:** `GET /healthz` answers `{ok, version, env}` and touches no storage. Uptime checks and the build read it.
+- **After every deploy:** the build runs `scripts/deploy-check.mjs` against the service it just deployed: the
+  version and environment at `/healthz`, ten pages, the private pages refusing a stranger, the security headers,
+  and one price asked three ways (page, HTTP API, MCP) that must agree. It never books. By hand:
+  `node scripts/deploy-check.mjs https://lesspane.net --env staging`.
+- **Reporting a security problem:** `/.well-known/security.txt` (RFC 9116; `src/lib/security-txt.ts`).
+- **Limits shared by every instance:** the chat's and the agents' API's per-minute and per-day counts live in
+  Firestore (`ops_usage`, hashed addresses, two-day expiry), with each instance's own count as the fallback
+  (`SharedLimits` in `src/lib/server/assistant/limits.ts`).
+- **Keeping and deleting requests** (`src/lib/server/retention.ts`): a finished request (done or cancelled) is
+  deleted `retention.finishedMonths` (24, `src/lib/config.ts`) months after its visit day, checked
+  whenever the owner page loads, at most 50 a pass; open requests are never deleted by age. The owner can delete
+  one finished request sooner from its card (**Delete…**, a tick and a button). Both remove the calendar event and
+  log one line with the request's id and who deleted it, never the customer's details.
 
 ## The crew's page (`/crew`)
 

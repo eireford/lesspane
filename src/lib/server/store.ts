@@ -108,6 +108,9 @@ interface Store {
 	/** Sets fields and, with `line`, adds it to the history in the same write. */
 	update(id: string, fields: Partial<QuoteRequest>, line?: HistoryEntry): Promise<void>;
 	findBy(field: LookupField, value: string, limit: number): Promise<QuoteRequest[]>;
+	/** Requests whose visit day is before `day` (YYYY-MM-DD), oldest first. */
+	visitedBefore(day: string, limit: number): Promise<QuoteRequest[]>;
+	delete(id: string): Promise<void>;
 }
 
 // ---------- Firestore (Cloud Run) ----------
@@ -164,6 +167,13 @@ const firestoreStore: Store = {
 	async findBy(field, value, limit) {
 		const snap = await (await db()).collection(COLLECTION).where(field, '==', value).limit(limit).get();
 		return snap.docs.map((d) => d.data() as QuoteRequest);
+	},
+	async visitedBefore(day, limit) {
+		const snap = await (await db()).collection(COLLECTION).where('preferred_date', '<', day).orderBy('preferred_date').limit(limit).get();
+		return snap.docs.map((d) => d.data() as QuoteRequest);
+	},
+	async delete(id) {
+		await (await db()).collection(COLLECTION).doc(id).delete();
 	}
 };
 
@@ -209,6 +219,15 @@ const fileStore: Store = {
 	},
 	async findBy(field, value, limit) {
 		return (await readAll()).filter((r) => r[field] === value).slice(0, limit);
+	},
+	async visitedBefore(day, limit) {
+		return (await readAll())
+			.filter((r) => r.preferred_date < day)
+			.sort((a, b) => a.preferred_date.localeCompare(b.preferred_date))
+			.slice(0, limit);
+	},
+	async delete(id) {
+		await writeAll((await readAll()).filter((r) => r.id !== id));
 	}
 };
 
@@ -282,3 +301,9 @@ export const getRequest = (id: string) => store().get(id);
 export const listRequests = (limit = 200) => store().list(limit);
 /** Sets a request's status and records who did it. */
 export const setRequestStatus = (id: string, status: RequestStatus, change: Change) => store().update(id, { status }, entry(change));
+
+/** Requests whose visit day is before `day`, oldest first: what the retention pass looks through. */
+export const listRequestsVisitedBefore = (day: string, limit: number) => store().visitedBefore(day, limit);
+
+/** Deletes a request and everything stored with it. There is no undo; callers decide who may (retention.ts). */
+export const deleteRequest = (id: string) => store().delete(id);

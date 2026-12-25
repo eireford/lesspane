@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import RequestCard from '#lib/components/RequestCard.svelte';
+	import { retention } from '#lib/config.ts';
 	import { displayName } from '#lib/contact.ts';
 	import { groupRequests } from '#lib/request-groups.ts';
 	import type { PageData } from './$types';
@@ -38,6 +39,20 @@
 				</select>
 				<button class="btn ghost" type="submit">Update</button>
 			</form>
+			{#if r.status === 'done' || r.status === 'cancelled'}
+				<details class="delete">
+					<summary>Delete…</summary>
+					<form method="POST" action="?/delete" use:enhance>
+						<input type="hidden" name="id" value={r.id} />
+						<p class="muted">
+							Removes this request and the customer's details for good, for a customer who asks. Finished requests are
+							deleted on their own {retention.finishedMonths} months after the visit day.
+						</p>
+						<label><input type="checkbox" name="sure" required /> Yes, delete it. This can't be undone.</label>
+						<button class="btn ghost" type="submit">Delete this request</button>
+					</form>
+				</details>
+			{/if}
 			{#if r.source === 'agent' && r.status !== 'cancelled'}
 				{#if r.phone}<a class="btn ghost call" href="tel:{r.phone}">Call</a>{/if}
 				<form method="POST" action="?/checked" use:enhance class="checked">
@@ -108,6 +123,31 @@
 
 	.call {
 		min-height: 44px;
+	}
+
+	/* Deleting is rare and final: folded away, and it takes a tick and a button. */
+	.delete {
+		flex-basis: 100%;
+		font-size: 0.9rem;
+	}
+
+	.delete summary {
+		cursor: pointer;
+		color: var(--ink-soft);
+		min-height: 32px;
+		display: flex;
+		align-items: center;
+	}
+
+	.delete label {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 44px;
+	}
+
+	.delete p {
+		margin: 4px 0;
 	}
 
 	.checked label {

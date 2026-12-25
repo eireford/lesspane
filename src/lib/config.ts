@@ -103,6 +103,20 @@ export const serviceAreaZips = new Set([
 	'21864', '21872'
 ]);
 
+// ---------- Keeping and deleting requests ----------
+
+/**
+ * How long a finished request is kept. A request that is done or cancelled is deleted, with the customer's
+ * details, this many months after its visit day (`src/lib/server/retention.ts`); open requests are never deleted
+ * by age. Confirmed by Eire on 2026-12-24 ("deleting finished requests 24 months after the visit day is right").
+ * The privacy page states the number from here.
+ */
+export const retention = {
+	finishedMonths: 24,
+	/** Most requests deleted in one pass, so a first run on an old database is spread over several. */
+	batch: 50
+};
+
 // ---------- Chat assistant ----------
 
 /** The chat assistant on every page (Gemini on Vertex AI, `src/lib/server/assistant/`). */
@@ -118,7 +132,7 @@ export const assistant = {
 	maxMessageChars: 1000,
 	/** Tool calls (estimate, ZIP check, booking) the model may chain before it must answer. */
 	maxToolRounds: 5,
-	/** Usage limits, per Cloud Run instance (at most 3): visitor requests per minute per IP, Gemini calls per day. */
+	/** Usage limits, shared by every Cloud Run instance: visitor requests per minute per IP, Gemini calls per day. */
 	requestsPerMinute: 10,
 	dailyModelCalls: 500
 };

@@ -64,7 +64,7 @@ const gemini: Generate = async (contents, system) => {
 
 export async function answer(
 	messages: ChatMessage[],
-	options: { origin: string; allowModelCall: () => boolean; generate?: Generate; now?: Date }
+	options: { origin: string; allowModelCall: () => boolean | Promise<boolean>; generate?: Generate; now?: Date }
 ): Promise<string> {
 	const generate = options.generate ?? gemini;
 	const system = systemInstruction(options.now);
@@ -72,7 +72,7 @@ export async function answer(
 	const ctx: ToolContext = { origin: options.origin, booked: false };
 
 	for (let round = 0; ; round++) {
-		if (!options.allowModelCall()) throw new AssistantError('Daily limit reached', 'daily_limit');
+		if (!(await options.allowModelCall())) throw new AssistantError('Daily limit reached', 'daily_limit');
 
 		let reply: ModelReply;
 		try {
