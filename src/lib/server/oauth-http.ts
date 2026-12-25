@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { json } from '@sveltejs/kit';
+import { limitReached } from './alerts.ts';
 import { OAuthError, type Spend } from './oauth.ts';
 import { opsStore } from './ops/store.ts';
 
@@ -27,9 +28,18 @@ export const spend: Spend = async (kind, id) => (await opsStore().take(`oauth_${
 /** Sign-in emails one address may be sent in an hour: enough to retry, too few to be a nuisance to someone else. */
 export const SIGN_IN_EMAILS_PER_HOUR = 3;
 
+/**
+ * Sign-in emails the whole site sends in an hour. The per-address limit stops one inbox being pestered; this stops
+ * the site being used to send mail to a long list of addresses, three apiece. Far above honest use of a small site.
+ */
+export const SIGN_IN_EMAILS_PER_HOUR_SITE = 30;
+
 /** Counts one sign-in email to this address; false once it has had its share this hour. The address is hashed. */
 export async function allowSignInEmail(email: string, now = Date.now()): Promise<boolean> {
 	const hour = new Date(now).toISOString().slice(0, 13);
 	const who = createHash('sha256').update(`lesspane-oauth-mail:${email}`).digest('hex').slice(0, 20);
-	return (await opsStore().take(`${hour}_oauthmail_${who}`, 'sent', 1, SIGN_IN_EMAILS_PER_HOUR))[0];
+	if (!(await opsStore().take(`${hour}_oauthmail_${who}`, 'sent', 1, SIGN_IN_EMAILS_PER_HOUR))[0]) return false;
+	if ((await opsStore().take(`${hour}_oauthmail_site`, 'sent', 1, SIGN_IN_EMAILS_PER_HOUR_SITE))[0]) return true;
+	await limitReached('sign-in-emails', `${SIGN_IN_EMAILS_PER_HOUR_SITE} sign-in emails sent this hour`);
+	return false;
 }

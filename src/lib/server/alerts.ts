@@ -22,7 +22,8 @@ export type LimitKind =
 	| 'ops-visitor-records'
 	| 'ops-site-runs'
 	| 'ops-run-budget'
-	| 'claude-api';
+	| 'claude-api'
+	| 'sign-in-emails';
 
 export type LimitInfo = { name: string; limit: string; setting: string };
 
@@ -43,6 +44,11 @@ export function limitInfo(kind: LimitKind): LimitInfo {
 			name: 'AI agents (MCP and API), requests per visitor',
 			limit: `${agents.requestsPerMinute} a minute per IP`,
 			setting: 'agents.requestsPerMinute in src/lib/config.ts'
+		},
+		'sign-in-emails': {
+			name: 'AI agents, sign-in emails from the whole site',
+			limit: 'sign-in emails an hour, all addresses together',
+			setting: 'SIGN_IN_EMAILS_PER_HOUR_SITE in src/lib/server/oauth-http.ts'
 		},
 		'open-requests-per-email': {
 			name: 'AI agents, open requests per customer email',

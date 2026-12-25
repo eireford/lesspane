@@ -21,7 +21,15 @@ const FORM = /^(application\/x-www-form-urlencoded|multipart\/form-data|text\/pl
 
 server.prependListener('request', (/** @type {import('node:http').IncomingMessage} */ req) => {
 	if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method ?? '')) return;
-	if (!AGENT_DOORS.test((req.url ?? '').split('?')[0])) return;
+	// Judge the path the router will use, not the one that was typed: "/api/v1/../book" is "/book" to SvelteKit, and
+	// must be treated as the site's own form, not as an agent's door.
+	let path;
+	try {
+		path = new URL(req.url ?? '', 'http://x').pathname;
+	} catch {
+		return;
+	}
+	if (path.includes('//') || !AGENT_DOORS.test(path)) return;
 	const type = req.headers['content-type'];
 	if (type && !FORM.test(type)) return;
 	req.headers['content-type'] = RELABELLED;
