@@ -21,5 +21,6 @@ describe('security.txt', () => {
 	it('names its own address on the site it is served from', () => {
 		expect(field('Canonical')).toBe('https://lesspane.com/.well-known/security.txt');
 		expect(securityTxt('https://lesspane.net', now)).toContain('Canonical: https://lesspane.net/');
+		expect(securityTxt('https://lesspane.net', now)).toContain('Policy: https://lesspane.net/trust#reporting');
 	});
 });

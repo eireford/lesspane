@@ -246,7 +246,50 @@ function view(r: QuoteRequest, origin: string, token: string) {
 	};
 }
 
-export type AgentContext = { origin: string; client: string };
+/**
+ * Who is calling. `verified` is set when the agent's app sent a token its person approved by email (oauth.ts):
+ * the email address it may act for. Without it the agent is anonymous, as before, and holds only booking tokens.
+ */
+export type AgentContext = { origin: string; client: string; verified?: { email: string; client: string } };
+
+/** The agent must be signed in for this. The routes turn it into a 401 that starts the OAuth flow. */
+export class SignInNeeded extends OrderError {
+	constructor() {
+		super(401, 'sign_in_needed', 'This needs your person to sign in: connect with OAuth (see /.well-known/oauth-protected-resource), then call again.');
+	}
+}
+
+/**
+ * A signed-in agent acts for one email address and no other. The booking's email defaults to it; a different one is
+ * refused, so an approval can't be used to book in someone else's name.
+ */
+function emailFor(input: Input, ctx: AgentContext): string {
+	const given = text(input.email).toLowerCase();
+	if (!ctx.verified) return given;
+	if (given && given !== ctx.verified.email) {
+		throw new OrderError(403, 'email_mismatch', `Your person signed in as ${ctx.verified.email}. Book with that address, or leave email out.`, { fields: { email: 'Must be the signed-in address.' } });
+	}
+	return ctx.verified.email;
+}
+
+/**
+ * A signed-in agent's list of its person's bookings, newest first. Bookings an agent made carry their
+ * booking_token (it is derived, never stored); ones made on the website have a link only the customer's email
+ * holds, so they are listed without one.
+ */
+export async function listMyBookings(ctx: AgentContext, now = new Date()) {
+	if (!ctx.verified) throw new SignInNeeded();
+	const mine = await Promise.all((await listRequestsByEmail(ctx.verified.email)).map((r) => expireIfStale(r, now)));
+	mine.sort((a, b) => b.created_at.localeCompare(a.created_at));
+	return {
+		email: ctx.verified.email,
+		bookings: mine.slice(0, 20).map((r) => {
+			if (r.source === 'agent') return view(r, ctx.origin, derivedManageToken(r.id));
+			const { booking_token: _t, manage_url: _u, ...rest } = view(r, ctx.origin, '');
+			return { ...rest, booking_token: null, note: 'Made on the website. Your person changes it from the link in their confirmation email.' };
+		})
+	};
+}
 
 /**
  * An agent asks for a visit for its customer. Saved as `awaiting_customer`; the customer gets an email to confirm it.
@@ -266,7 +309,7 @@ export async function requestBooking(input: Input, ctx: AgentContext, now = new 
 		);
 		if (earlier) {
 			const same =
-				earlier.email === text(input.email).toLowerCase() &&
+				earlier.email === emailFor(input, ctx) &&
 				earlier.preferred_date === text(input.preferred_date) &&
 				earlier.preferred_window === text(input.preferred_window);
 			if (!same) throw new OrderError(422, 'request_id_reused', 'This request_id and quote_id were already used for a different booking. Use a new request_id.');
@@ -296,7 +339,7 @@ export async function requestBooking(input: Input, ctx: AgentContext, now = new 
 		preferredWindow: text(input.preferred_window),
 		name: text(input.name),
 		phone: text(input.phone),
-		email: text(input.email),
+		email: emailFor(input, ctx),
 		notes: text(input.notes)
 	});
 	for (const a of job.addons) params.append('addons', a);
@@ -333,6 +376,7 @@ export async function requestBooking(input: Input, ctx: AgentContext, now = new 
 			source: 'agent',
 			agent_name: agentName,
 			agent_client: ctx.client.slice(0, 200),
+			...(ctx.verified && { agent_verified: true }),
 			confirm_hash: hashToken(confirmToken),
 			quote_hash: quoteHash,
 			...(requestId && { idempotency_key: requestId })

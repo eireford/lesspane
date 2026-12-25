@@ -13,6 +13,8 @@ export function securityTxt(origin: string, now = new Date()): string {
 		`Contact: mailto:${business.contactEmail}`,
 		`Expires: ${expires}`,
 		'Preferred-Languages: en',
+		// What to expect when you report something, in plain words.
+		`Policy: ${origin}/trust#reporting`,
 		`Canonical: ${origin}/.well-known/security.txt`,
 		''
 	].join('\n');

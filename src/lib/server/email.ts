@@ -1,6 +1,8 @@
 import * as env from '$app/env/private';
 import { googleFetch, SCOPES } from './google';
+import { APPROVAL_MINUTES } from './oauth.ts';
 import {
+	agentSignIn,
 	agentRequestCheck,
 	changeEmails,
 	customerConfirmation,
@@ -107,6 +109,12 @@ export async function notifyCustomerChange(
 export async function notifyAgentRequest(r: QuoteRequest, origin: string, confirmToken: string, manageToken: string): Promise<void> {
 	await send(agentRequestCheck(r, origin, confirmToken, manageToken));
 	if (env.OWNER_EMAIL) await send(toOwner(ownerAgentPending(r, origin, env.OWNER_EMAIL)));
+}
+
+/** An AI assistant's app asked to act for this address: email it the approval link (oauth.ts). */
+export async function notifyAgentSignIn(to: string, link: string, app: string, host: string): Promise<void> {
+	// Straight to `deliver`: a failure here is not a lost booking, and the owner needn't hear of every mistyped address.
+	await deliver(agentSignIn(to, link, app, host, APPROVAL_MINUTES));
 }
 
 /** The customer confirmed an agent's request: now the owner hears about it, as for any new request. */

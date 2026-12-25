@@ -65,11 +65,15 @@ const pages = [
 	['/built', 'Under the hood'],
 	['/agents', 'request_booking'],
 	['/privacy', 'What this site collects'],
+	['/trust', 'Who can see a booking'],
+	['/evals', 'How the AI is tested'],
 	['/llms.txt', 'LessPane'],
 	['/openapi.json', '"openapi"'],
 	['/sitemap.xml', '<urlset'],
 	['/robots.txt', 'Sitemap:'],
-	['/.well-known/security.txt', 'Contact: mailto:']
+	['/.well-known/security.txt', 'Contact: mailto:'],
+	['/.well-known/oauth-protected-resource', '"authorization_servers"'],
+	['/.well-known/oauth-authorization-server', '"token_endpoint"']
 ];
 for (const [path, marker] of pages) {
 	await check(`GET ${path}`, async () => {
@@ -123,6 +127,26 @@ await check('HTTP API: a refusal is a 4xx with an error code', async () => {
 	const body = await res.json();
 	expect(res.status >= 400 && res.status < 500 && body?.error?.code, `HTTP ${res.status} ${JSON.stringify(body).slice(0, 200)}`);
 });
+await check('HTTP API: a POST with no content type reaches the API (server.js)', async () => {
+	// A made-up token: the right answer is the API's own "not found", not SvelteKit's 403 for cross-site forms.
+	const res = await get(`/api/v1/bookings/${'a'.repeat(32)}/cancel`, { method: 'POST' });
+	expect(res.status === 404, `HTTP ${res.status}: ${(await res.text()).slice(0, 80)}`);
+	expect((await res.json()).error?.code === 'not_found', 'not the API’s own refusal');
+});
+
+await check('every other form still refuses a post from another site', async () => {
+	const res = await get('/book', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://deploy-check.example' }, body: 'a=b' });
+	expect(res.status === 403, `HTTP ${res.status}`);
+});
+
+await check('MCP: the tool that needs sign-in answers 401 and says where to sign in', async () => {
+	const res = await post('/mcp', { jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'list_my_bookings', arguments: {} } });
+	expect(res.status === 401, `HTTP ${res.status}`);
+	expect((res.headers.get('www-authenticate') ?? '').includes(`resource_metadata="${base}/.well-known/oauth-protected-resource"`), `challenge: ${res.headers.get('www-authenticate')}`);
+	const bad = await post('/mcp', { jsonrpc: '2.0', id: 10, method: 'ping' }, { authorization: 'Bearer not-a-token' });
+	expect(bad.status === 401, `a bad token got HTTP ${bad.status}`);
+});
+
 await check('MCP: initialize, list the tools, and the same price', async () => {
 	const rpc = async (id, method, params = {}) => {
 		const res = await post('/mcp', { jsonrpc: '2.0', id, method, params }, { accept: 'application/json, text/event-stream' });
@@ -134,7 +158,7 @@ await check('MCP: initialize, list the tools, and the same price', async () => {
 	const init = await rpc(1, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'deploy-check', version } });
 	expect(init.serverInfo?.version === version, `the MCP server says version ${init.serverInfo?.version}`);
 	const names = (await rpc(2, 'tools/list')).tools.map((t) => t.name);
-	for (const tool of ['get_business_info', 'check_service_area', 'get_quote', 'request_booking', 'get_booking', 'reschedule_booking', 'cancel_booking']) {
+	for (const tool of ['get_business_info', 'check_service_area', 'get_quote', 'request_booking', 'get_booking', 'reschedule_booking', 'cancel_booking', 'list_my_bookings']) {
 		expect(names.includes(tool), `no ${tool} tool`);
 	}
 	const quote = await rpc(3, 'tools/call', { name: 'get_quote', arguments: { package: 'family' } });

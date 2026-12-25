@@ -132,9 +132,15 @@ them, through the same code as the website. The plan, its phases and the decisio
 | Door | Where | What |
 | --- | --- | --- |
 | MCP server | `/mcp` | Streamable HTTP, stateless, no sign-in: one JSON-RPC message per POST, one JSON answer (`src/routes/mcp/+server.ts`) |
-| HTTP API | `/api/v1/...`, described at `/openapi.json` | The same seven operations as JSON |
+| HTTP API | `/api/v1/...`, described at `/openapi.json` | The same eight operations as JSON |
 | For agents to read | `/agents`, `/llms.txt` | How to order, the rules, the packages (`src/lib/agent-guide.ts`) |
 | For search engines | JSON-LD on the home page | `HomeAndConstructionBusiness` with the counties, hours and package prices |
+
+**Signing in is optional (OAuth).** An agent's app can prove which email address it acts for: its person types
+their email, opens the link LessPane sends (in the same browser) and presses Allow, for one hour. No accounts, no
+passwords. A signed-in agent may book only for that address and can call `list_my_bookings`; a new visit still
+waits for the customer's emailed confirmation. Design and choices: `docs/agent-identity.md`. Try it locally with
+`npm run smoke:oauth` (see the top of `scripts/oauth-smoke.mjs`).
 
 The operations (`src/lib/server/agent-api.ts`, run by `src/lib/server/orders.ts`): `get_business_info`,
 `check_service_area`, `get_quote`, `request_booking`, `get_booking`, `reschedule_booking`, `cancel_booking`.

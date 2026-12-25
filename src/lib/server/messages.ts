@@ -108,6 +108,31 @@ export function agentRequestCheck(r: QuoteRequest, origin: string, confirmToken:
 	};
 }
 
+/**
+ * The sign-in email when an AI assistant's app asks to act for this address (OAuth on the MCP server, oauth.ts).
+ * The app's name is its own claim, so the email says so and names where the answer goes. The link opens a page
+ * with Allow and No buttons; opening it changes nothing.
+ */
+export function agentSignIn(to: string, link: string, app: string, host: string, minutes: number): Email {
+	return {
+		to,
+		subject: 'Let your AI assistant act for you at LessPane?',
+		text: [
+			'Hi there,',
+			'',
+			`An app that calls itself "${app}" asked to see and manage LessPane bookings for this email address. Its answer goes to ${host}.`,
+			'',
+			`If you just asked your assistant to connect to LessPane, open this link in the same browser and press Allow (${minutes} minutes, then it lapses):`,
+			link,
+			'',
+			"If you didn't, do nothing. The link only works in the browser that asked, and nothing is shared unless Allow is pressed there.",
+			'',
+			...(business.showcase.enabled ? [demoLine(), ''] : []),
+			'LessPane'
+		].join('\n')
+	};
+}
+
 /** The customer's and the owner's emails when the customer reschedules or cancels from their link. */
 export function changeEmails(r: QuoteRequest, origin: string, change: 'rescheduled' | 'cancelled', ownerEmail?: string): Email[] {
 	const what =

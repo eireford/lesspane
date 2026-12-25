@@ -230,7 +230,7 @@ const result = await ai.models.generateContent({
 				name: 'Copilot Studio (an agent for a business)',
 				steps: [
 					'Open your agent, then Tools, then Add a tool, and pick Model Context Protocol.',
-					`Give the server URL ${mcpUrl} with no authentication. Copilot Studio connects and lists the seven tools.`,
+					`Give the server URL ${mcpUrl} with no authentication. Copilot Studio connects and lists the eight tools.`,
 					'Generative orchestration must be on for the agent to choose the tools itself.'
 				]
 			},

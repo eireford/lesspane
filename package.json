@@ -12,7 +12,7 @@
     "dev": "vite dev --host ::",
     "build": "vite build",
     "preview": "vite preview",
-    "start": "node build",
+    "start": "node server.js",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
     "test": "vitest run",
@@ -24,6 +24,7 @@
     "deploy:staging": "gcloud builds submit --project lesspane --config cloudbuild.yaml",
     "icons": "node scripts/icons.mjs",
     "smoke:agent": "node scripts/agent-smoke.mjs",
+    "smoke:oauth": "node scripts/oauth-smoke.mjs",
     "admin:agent": "node scripts/admin-agent.mjs",
     "evals:ops": "vitest run --config vitest.evals.config.ts"
   },

@@ -367,6 +367,8 @@ All in demo mode. Details in the README, "Ordering by outside AI agents".
 - **Phase 0:** JSON-LD (`HomeAndConstructionBusiness`) on the home page; `/agents` and `/llms.txt` from one guide
   (`src/lib/agent-guide.ts`); robots.txt keeps `/manage/`, `/confirm/`, `/api/` and `/mcp` out of search. No
   `/.well-known/mcp/server.json` yet: that is phase 3, with the directory listings.
+- **Agent identity (2026-12-24):** optional OAuth sign-in on the MCP server, an eighth tool (`list_my_bookings`).
+  See `agent-identity.md`.
 - **Phase 1:** `src/lib/server/orders.ts` (the rules), `agent-api.ts` (seven tools, defined once), the MCP server
   at `/mcp` (stateless Streamable HTTP, JSON responses, protocol versions 2025-03-26 to 2025-11-25), the HTTP API at
   `/api/v1` and `/openapi.json`; signed quote ids; `awaiting_customer` with the customer's confirm page and

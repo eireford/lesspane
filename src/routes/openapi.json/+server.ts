@@ -32,6 +32,7 @@ export const GET: RequestHandler = ({ url }) => {
 			operationId: t.name,
 			summary: t.title,
 			description: t.description,
+			...(t.signIn && { security: [{ customerSignIn: ['bookings'] }] }),
 			...(parameters.length && { parameters }),
 			...(t.http.method === 'POST' &&
 				Object.keys(bodyProps).length && {
@@ -46,6 +47,7 @@ export const GET: RequestHandler = ({ url }) => {
 				}),
 			responses: {
 				[t.name === 'request_booking' ? '201' : '200']: { description: 'Done.', content: { 'application/json': { schema: { type: 'object' } } } },
+				...(t.signIn && { '401': errorResponse }),
 				'400': errorResponse,
 				'404': errorResponse,
 				'409': errorResponse,
@@ -64,6 +66,13 @@ export const GET: RequestHandler = ({ url }) => {
 			servers: [{ url: url.origin }],
 			paths,
 			components: {
+				// Optional: the customer approves the app from their email, for an hour (see /.well-known/oauth-authorization-server).
+				securitySchemes: {
+					customerSignIn: {
+						type: 'oauth2',
+						flows: { authorizationCode: { authorizationUrl: `${url.origin}/oauth/authorize`, tokenUrl: `${url.origin}/oauth/token`, scopes: { bookings: "See and manage the signed-in customer's bookings" } } }
+					}
+				},
 				schemas: {
 					Error: {
 						type: 'object',

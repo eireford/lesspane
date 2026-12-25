@@ -59,8 +59,11 @@
 				</tr>
 				<tr>
 					<th scope="row">A customer's own AI assistant</th>
-					<td>No sign-in; it holds the booking's token, which it was given when it asked for the visit</td>
-					<td>That one booking, without the contact details</td>
+					<td>
+						The booking's token, which it was given when it asked for the visit. It may also sign in for its person,
+						who approves it from a link emailed to them, for one hour
+					</td>
+					<td>That one booking, without the contact details. Signed in: that person's bookings</td>
 					<td>Ask for a visit, move it or cancel it. A request counts only after the customer confirms it from an email the assistant never sees</td>
 				</tr>
 			</tbody>
@@ -79,6 +82,7 @@
 			and what changed. Lines are added and never edited. The owner sees it on the booking.
 		</li>
 		<li><strong>Every request by an AI agent in the owner pages</strong>, let in or refused, with the reason.</li>
+		<li><strong>Every time a customer lets an assistant sign in for them, or refuses</strong>: which app, and where its answer went.</li>
 		<li><strong>Every deletion</strong>, by the booking's number and who deleted it, without the customer's details.</li>
 		<li>
 			<strong>Every call to an AI model</strong>: which assistant, the tools it asked for, tokens and time, under an id
@@ -113,6 +117,8 @@
 		<dd>
 			They order through the same pricing and the same checks as the website. They never send a price: they get a
 			signed quote and the server prices the job again. An unconfirmed request lapses after {data.confirmHours} hours.
+			An assistant that signs in may act for that one email address only, and its bookings still wait for the
+			customer's own confirmation.
 		</dd>
 	</dl>
 
@@ -137,7 +143,10 @@
 	<h2 id="releases">How a change reaches customers</h2>
 	<ul>
 		<li>One task, one branch, one pull request. Nothing is pushed straight to the live site.</li>
-		<li>Every build runs the type check and unit tests, and stops on a known high-severity flaw in a dependency.</li>
+		<li>
+			Every pull request is checked before it can merge: the type check, the unit tests, a known-flaw check on
+			dependencies, and the built site played as a customer in a browser and as an AI agent.
+		</li>
 		<li>A merge deploys the staging copy; only a version tag deploys production. The footer shows the version.</li>
 		<li>After each deploy the build checks the copy it just deployed, and fails if it misbehaves.</li>
 		<li>The server runs as an account that can reach its own data, model and secrets, and nothing else. No key files exist.</li>
