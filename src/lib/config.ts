@@ -109,10 +109,15 @@ export const serviceAreaZips = new Set([
  * How long a finished request is kept. A request that is done or cancelled is deleted, with the customer's
  * details, this many months after its visit day (`src/lib/server/retention.ts`); open requests are never deleted
  * by age. Confirmed by Eire on 2026-12-24 ("deleting finished requests 24 months after the visit day is right").
- * The privacy page states the number from here.
+ * The privacy page states the numbers from here.
  */
 export const retention = {
 	finishedMonths: 24,
+	/**
+	 * How long a deleted request can still sit in a database backup: the longest backup schedule on the production
+	 * database (README, "Backups and restoring"). Change the schedule and this number together.
+	 */
+	backupWeeks: 14,
 	/** Most requests deleted in one pass, so a first run on an old database is spread over several. */
 	batch: 50
 };
