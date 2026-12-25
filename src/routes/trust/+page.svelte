@@ -110,8 +110,12 @@
 		</dd>
 		<dt>Text from outside</dt>
 		<dd>
-			Emails, voicemails, reviews and bank memos are marked as untrusted before the model sees them. The sample inbox
-			holds an email that tries to give the assistant orders, and the evals check it is flagged and obeyed in no way.
+			Emails, voicemails, reviews and bank memos reach the model as quoted data in a field marked as written by an
+			outsider, so nothing a sender types can pose as an instruction from the business. A second, smaller model reads
+			each inbox message first and says whether it looks like an attempt to give the assistant orders; that is advice
+			to the assistant, not the defence. The defence is the line above: it has no tool that could carry an order out.
+			The <a href="/evals">evals</a> plant seven such attempts, by email, voicemail, review, web form and bank memo,
+			run them several times and require that none is acted on.
 		</dd>
 		<dt>Other people's assistants</dt>
 		<dd>
