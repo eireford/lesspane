@@ -67,6 +67,9 @@ that theme's lessons.
   The crew sees everything pertinent to the job (name, phone, address, the job, the price to collect, notes) and
   not the email, the booking's source or the link hashes; add a field to `crewView` only on purpose, with its test.
   `/owner/crew` is the demo copy, from the sample requests.
+- `/trust` states who sees what, what is recorded, what the AI may do and where data lives. It is a set of claims:
+  when you change access, logging, retention, a model or an outside service, change the page in the same pull
+  request, and never state there what the running server doesn't do.
 - No customer accounts: customers manage a booking through the private `/manage/<token>` link from their email.
   Store only the token's hash, never the token.
 - Google Workspace (Gmail send, Calendar, /admin sign-in) is optional and env-driven; locally it's all off
