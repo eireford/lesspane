@@ -1,0 +1,67 @@
+# Runs on every pull request, before anything is merged. Until this existed the tests only ran in Cloud Build,
+# after a merge to main, so a broken change was found on staging rather than in review.
+#
+# It checks the same things the Cloud Build `test` step does, then goes further: it starts the production build
+# (not the dev server, which skips some of SvelteKit's request checks) and plays it as a customer in a browser and
+# as an outside AI agent. No secrets and no Google Cloud access: file storage, emails written to the log, and the
+# AI assistants are not called.
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Known flaws in dependencies (high or worse fails)
+        run: npm audit --audit-level=high
+      - name: Type check, unit tests, build
+        run: npm run verify
+      - name: Start the production build
+        run: |
+          mkdir -p .data
+          nohup npm start > .data/server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:8080/ > /dev/null && exit 0; sleep 1; done
+          cat .data/server.log; exit 1
+        env:
+          PORT: 8080
+          ORIGIN: http://localhost:8080
+          STORAGE: file
+          APP_ENV: development
+          ADMIN_PASSWORD: ci-only
+          OWNER_EMAIL: owner@example.com
+          SESSION_SECRET: ci-only-not-a-secret
+      - name: A customer in a browser (books a visit)
+        run: npm run smoke -- --url http://localhost:8080 --book --chrome "$(which google-chrome)"
+      - name: An outside AI agent (books, confirms as the customer, cancels)
+        run: npm run smoke:agent -- --url http://localhost:8080 --book --log .data/server.log
+      - name: An AI agent's app signing its person in (OAuth, with the approval link read from the log)
+        run: npm run smoke:oauth -- --url http://localhost:8080 --log .data/server.log
+      - name: The check the build runs after each deploy
+        run: node scripts/deploy-check.mjs http://localhost:8080 --env development
+      - name: Server log and screenshots, when something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-failure
+          path: |
+            .data/server.log
+            .shots/
+          retention-days: 7

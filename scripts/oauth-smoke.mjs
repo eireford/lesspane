@@ -16,6 +16,15 @@ const arg = (name, fallback) => {
 };
 const base = arg('url', 'http://localhost:5173').replace(/\/$/, '');
 const logFile = arg('log');
+// Against a local server, count this script as its own caller. The site limits requests per address and reads the
+// address from the last X-Forwarded-For entry, which on Cloud Run is the real one (added by Google's front end, so
+// nobody outside can choose it). Locally nothing adds it, and several test scripts run back to back would share
+// one address and trip the limit. Never sent to a deployed site.
+if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(base)) {
+	const realFetch = globalThis.fetch;
+	globalThis.fetch = (url, init = {}) => realFetch(url, { ...init, headers: { ...init.headers, 'x-forwarded-for': '198.51.100.21' } });
+}
+
 if (!logFile) {
 	console.error('Give the server log with --log <file>: the approval link is read from it.');
 	process.exit(2);

@@ -142,8 +142,12 @@ passwords. A signed-in agent may book only for that address and can call `list_m
 waits for the customer's emailed confirmation. Design and choices: `docs/agent-identity.md`. Try it locally with
 `npm run smoke:oauth` (see the top of `scripts/oauth-smoke.mjs`).
 
+`server.js` is the production entry. It starts the SvelteKit build and lets the agents' doors (the API, MCP and the OAuth token and registration endpoints) take a POST that
+has a form body or no content type: SvelteKit refuses those from another origin, which until 2026-12-24 made
+`POST /api/v1/bookings/<token>/cancel` answer 403 on the deployed site for any client that sent no content type.
+
 The operations (`src/lib/server/agent-api.ts`, run by `src/lib/server/orders.ts`): `get_business_info`,
-`check_service_area`, `get_quote`, `request_booking`, `get_booking`, `reschedule_booking`, `cancel_booking`.
+`check_service_area`, `get_quote`, `request_booking`, `get_booking`, `reschedule_booking`, `cancel_booking`, and `list_my_bookings` (signed-in agents only).
 
 - **Prices:** `get_quote` returns a signed `quote_id` (HMAC with `SESSION_SECRET`, valid 14 days) that carries the
   job and its price. `request_booking` re-prices it with `computeQuote` and refuses a forged, lapsed or out-of-date

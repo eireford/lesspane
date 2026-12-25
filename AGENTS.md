@@ -19,6 +19,11 @@ that theme's lessons.
 
 - `npm run dev`: dev server on http://localhost:5173 (file storage, emails to console)
 - `npm run verify`: type check + unit tests + build. Run before committing.
+- Every pull request is checked by GitHub Actions (`.github/workflows/check.yml`): the audit, `verify`, then the
+  production build is started and played as a customer in a browser and as an outside AI agent, both booking.
+  Wait for it to pass before merging. To run the same thing locally, start `npm start` (the build, through
+  `server.js`) with `STORAGE=file` and point `npm run smoke` and `npm run smoke:agent` at it: the dev server skips
+  some of SvelteKit's request checks, so a pass there proves less.
 - `npm run smoke`: headless Chromium plays every control; needs the dev server running. Add `-- --book` to
   also submit a booking, and `-- --chat` to ask the chat assistant a question (a real Gemini call; needs
   credentials). Screenshots land in `.shots/`; read them to check visual changes.
@@ -58,8 +63,7 @@ that theme's lessons.
   maker's help page now and then: their menus change.
 - Agents may sign in (OAuth on `/mcp`, `src/lib/server/oauth.ts`, `docs/agent-identity.md`): optional, proves an
   email address by a link sent to it, one hour, nothing stored but single-use marks. A signed-in agent books only
-  for that address, and the customer's emailed confirmation stays. The production entry is `server.js` (it lets
-  `POST /oauth/token` take a form from another origin; nothing else).
+  for that address, and the customer's emailed confirmation stays.
 - The back-office assistant demo (`/owner/assistant`, `src/lib/server/ops/`, `/api/ops`, showcase only): Claude
   runs a sandbox of made-up records through 23 tools; anything that reaches a customer goes through the approval
   queue, including review requests and public replies to reviews (the review link is `opsDemo.reviewUrl`, a sample). Prices only from `computeQuote`; outside text is untrusted. Run `npm run evals:ops` (real Claude, about
@@ -89,6 +93,9 @@ that theme's lessons.
 - `/trust` states who sees what, what is recorded, what the AI may do and where data lives. It is a set of claims:
   when you change access, logging, retention, a model or an outside service, change the page in the same pull
   request, and never state there what the running server doesn't do.
+- The production entry is `server.js`, not `build/`: it lets the doors for other people's software (`/api/v1`,
+  `/mcp`, `/oauth/token`, `/oauth/register`) take a POST with a form or no content type, which SvelteKit otherwise
+  refuses from another origin. Add a path there only if it reads no cookie.
 - No customer accounts: customers manage a booking through the private `/manage/<token>` link from their email.
   Store only the token's hash, never the token.
 - Google Workspace (Gmail send, Calendar, /admin sign-in) is optional and env-driven; locally it's all off

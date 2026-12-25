@@ -36,6 +36,15 @@ async function check(name, run) {
 const expect = (ok, message) => {
 	if (!ok) throw new Error(message);
 };
+// Against a local server, count this script as its own caller. The site limits requests per address and reads the
+// address from the last X-Forwarded-For entry, which on Cloud Run is the real one (added by Google's front end, so
+// nobody outside can choose it). Locally nothing adds it, and several test scripts run back to back would share
+// one address and trip the limit. Never sent to a deployed site.
+if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(base)) {
+	const realFetch = globalThis.fetch;
+	globalThis.fetch = (url, init = {}) => realFetch(url, { ...init, headers: { ...init.headers, 'x-forwarded-for': '198.51.100.22' } });
+}
+
 const get = (path, init = {}) => fetch(`${base}${path}`, { redirect: 'manual', signal: AbortSignal.timeout(20_000), ...init });
 const post = (path, body, headers = {}) =>
 	get(path, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
@@ -130,8 +139,9 @@ await check('HTTP API: a refusal is a 4xx with an error code', async () => {
 await check('HTTP API: a POST with no content type reaches the API (server.js)', async () => {
 	// A made-up token: the right answer is the API's own "not found", not SvelteKit's 403 for cross-site forms.
 	const res = await get(`/api/v1/bookings/${'a'.repeat(32)}/cancel`, { method: 'POST' });
-	expect(res.status === 404, `HTTP ${res.status}: ${(await res.text()).slice(0, 80)}`);
-	expect((await res.json()).error?.code === 'not_found', 'not the API’s own refusal');
+	const text = await res.text();
+	expect(res.status === 404, `HTTP ${res.status}: ${text.slice(0, 80)}`);
+	expect(text.includes('"not_found"'), 'not the API’s own refusal');
 });
 
 await check('every other form still refuses a post from another site', async () => {
