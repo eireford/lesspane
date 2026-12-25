@@ -117,7 +117,10 @@ describe('the emailed approval', () => {
 		const t = oauth.approvalToken(req, 'pat@example.com', 'browser-1', now);
 		expect(oauth.readApproval(t, now)).toMatchObject({ email: 'pat@example.com', clientName: 'Test Assistant', redirectHost: 'assistant.example' });
 		expect(oauth.readApproval(t, now + oauth.APPROVAL_MINUTES * 60_000 + 1)).toBeNull();
-		expect(oauth.readApproval(t.slice(0, -1) + (t.endsWith('A') ? 'B' : 'A'), now)).toBeNull();
+		// Change a character in the middle of the signature. Not the last one: its low bits are padding in base64url,
+		// so some swaps there decode to the same bytes and the link still verifies (this failed one run in a few).
+		const i = t.length - 10;
+		expect(oauth.readApproval(t.slice(0, i) + (t[i] === 'A' ? 'B' : 'A') + t.slice(i + 1), now)).toBeNull();
 	});
 
 	it('only counts in the browser that asked', () => {
