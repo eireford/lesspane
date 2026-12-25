@@ -306,6 +306,7 @@ One-time setup is already done:
 | APIs | Run, Cloud Build, Artifact Registry, Firestore, Secret Manager |
 | Container registry | `us-west1-docker.pkg.dev/lesspane/lesspane` |
 | Firestore | `(default)` (production) and `staging` databases, Native mode, `us-west1` |
+| Firestore backups | Production: daily (kept 7 days), weekly on Sunday (kept 14 weeks), point-in-time recovery (7 days). Staging: daily (kept 7 days). See "Backups and restoring" |
 | Secrets | `lesspane-admin-password`, `lesspane-staging-admin-password` (random; read them with the command below) |
 | Runtime account | `lesspane-run@`: Cloud Datastore User; Secret Accessor on its own secrets only |
 | Deployer account | `lesspane-build@`: Run Admin, Artifact Registry Writer, Log Writer, Storage Object Viewer, Service Account User on `lesspane-run` |
@@ -360,6 +361,50 @@ gcloud secrets add-iam-policy-binding lesspane-resend-api-key --project lesspane
 then append `,RESEND_API_KEY=lesspane-resend-api-key:latest` to the `--update-secrets` line in `cloudbuild.yaml`.
 
 Also: set a **billing budget with alerts** before sharing the link.
+
+### Backups and restoring
+
+Set up on 2026-12-25 with `gcloud`; none of it is in the build files, so a new project needs the commands below.
+
+| Database | What | Kept |
+| --- | --- | --- |
+| `(default)` (production) | Daily backup | 7 days |
+| `(default)` (production) | Weekly backup, Sunday | 14 weeks (the most Firestore allows) |
+| `(default)` (production) | Point-in-time recovery: any minute can be read back or restored | 7 days |
+| `staging` | Daily backup | 7 days |
+
+A request deleted from the app stays in these copies until they lapse, at most 14 weeks. The privacy page says so
+(`retention.backupWeeks` in `src/lib/config.ts`); change the weekly schedule and that number together.
+
+```bash
+# See the schedules and the backups that exist
+gcloud firestore backups schedules list --project lesspane --database='(default)'
+gcloud firestore backups list --project lesspane
+
+# Put a backup back. A restore always makes a NEW database; it never writes over the live one.
+gcloud firestore databases restore --project lesspane \
+  --source-backup=projects/lesspane/locations/us-west1/backups/BACKUP_ID \
+  --destination-database=restored-YYYYMMDD
+
+# Or copy production as it stood at a minute in the last 7 days
+gcloud firestore databases clone --project lesspane \
+  --source-database='projects/lesspane/databases/(default)' \
+  --snapshot-time='2026-12-25T21:00:00Z' --destination-database=restored-YYYYMMDD
+```
+
+Then either copy the lost documents across by hand, or point the service at the restored database and delete the
+damaged one later: set `_FIRESTORE_DATABASE` on the Cloud Build trigger (each deploy writes `FIRESTORE_DATABASE`
+from it) and deploy again. The runtime account's role covers every database in the project, so no new permission
+is needed. A database made by a restore has no backup schedules of its own; add them.
+
+To set the same thing up again:
+
+```bash
+gcloud firestore backups schedules create --project lesspane --database='(default)' --recurrence=daily --retention=7d
+gcloud firestore backups schedules create --project lesspane --database='(default)' --recurrence=weekly --day-of-week=SUN --retention=14w
+gcloud firestore backups schedules create --project lesspane --database=staging --recurrence=daily --retention=7d
+gcloud firestore databases update --project lesspane --database='(default)' --enable-pitr
+```
 
 ### Costs
 
