@@ -19,6 +19,11 @@ that theme's lessons.
 
 - `npm run dev`: dev server on http://localhost:5173 (file storage, emails to console)
 - `npm run verify`: type check + unit tests + build. Run before committing.
+- Every pull request is checked by GitHub Actions (`.github/workflows/check.yml`): the audit, `verify`, then the
+  production build is started and played as a customer in a browser and as an outside AI agent, both booking.
+  Wait for it to pass before merging. To run the same thing locally, start `npm start` (the build, through
+  `server.js`) with `STORAGE=file` and point `npm run smoke` and `npm run smoke:agent` at it: the dev server skips
+  some of SvelteKit's request checks, so a pass there proves less.
 - `npm run smoke`: headless Chromium plays every control; needs the dev server running. Add `-- --book` to
   also submit a booking, and `-- --chat` to ask the chat assistant a question (a real Gemini call; needs
   credentials). Screenshots land in `.shots/`; read them to check visual changes.
@@ -67,6 +72,9 @@ that theme's lessons.
   The crew sees everything pertinent to the job (name, phone, address, the job, the price to collect, notes) and
   not the email, the booking's source or the link hashes; add a field to `crewView` only on purpose, with its test.
   `/owner/crew` is the demo copy, from the sample requests.
+- The production entry is `server.js`, not `build/`: it lets the doors for other people's software (`/api/v1`,
+  `/mcp`, `/oauth/token`, `/oauth/register`) take a POST with a form or no content type, which SvelteKit otherwise
+  refuses from another origin. Add a path there only if it reads no cookie.
 - No customer accounts: customers manage a booking through the private `/manage/<token>` link from their email.
   Store only the token's hash, never the token.
 - Google Workspace (Gmail send, Calendar, /admin sign-in) is optional and env-driven; locally it's all off

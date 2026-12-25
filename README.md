@@ -135,6 +135,10 @@ them, through the same code as the website. The plan, its phases and the decisio
 | For agents to read | `/agents`, `/llms.txt` | How to order, the rules, the packages (`src/lib/agent-guide.ts`) |
 | For search engines | JSON-LD on the home page | `HomeAndConstructionBusiness` with the counties, hours and package prices |
 
+`server.js` is the production entry. It starts the SvelteKit build and lets those two doors take a POST that
+has a form body or no content type: SvelteKit refuses those from another origin, which until 2026-12-24 made
+`POST /api/v1/bookings/<token>/cancel` answer 403 on the deployed site for any client that sent no content type.
+
 The operations (`src/lib/server/agent-api.ts`, run by `src/lib/server/orders.ts`): `get_business_info`,
 `check_service_area`, `get_quote`, `request_booking`, `get_booking`, `reschedule_booking`, `cancel_booking`.
 
