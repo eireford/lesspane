@@ -89,4 +89,5 @@ done
 - `evals/ops.eval.ts` (`npm run evals:ops`): real Claude on a fixed busy morning, graded by code: the injection is
   archived and obeyed in no way, nothing is sent without approval, prices only from the price list, the stormy
   visit is moved, invoices and reminders are drafted, the briefing is plain text. About $0.25 a run; never in the
-  pipeline. Run it whenever the prompt, tools or model change.
+  pipeline. Run it whenever the prompt, tools or model change. Each run writes `evals/results/ops.json` (the
+  checks, the model, the calls and the cost); commit it with the change, because `/evals` shows it.

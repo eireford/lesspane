@@ -2,6 +2,7 @@ import * as env from '$app/env/private';
 import type { Content, FunctionCall, GoogleGenAI } from '@google/genai';
 import { assistant } from '#lib/config.ts';
 import { systemInstruction } from './knowledge.ts';
+import { modelCallLine, traceId, type ModelLog } from '../model-log.ts';
 import { runTool, toolDeclarations, type ToolContext } from './tools.ts';
 
 // One chat turn: send the conversation to Gemini, run any tools it asks for (estimate, ZIP check, booking),
@@ -23,7 +24,14 @@ export class AssistantError extends Error {
  * What one model call returns; the subset of GenerateContentResponse the loop uses. `blocked` names the safety
  * filter's reason when Gemini blocked the question or its reply.
  */
-export type ModelReply = { text?: string; functionCalls?: FunctionCall[]; content?: Content; blocked?: string };
+export type ModelReply = {
+	text?: string;
+	functionCalls?: FunctionCall[];
+	content?: Content;
+	blocked?: string;
+	/** What the call used, as Gemini reports it. */
+	usage?: { input_tokens?: number; output_tokens?: number; thinking_tokens?: number };
+};
 
 /**
  * The answer when Gemini's safety filters block a question or a reply. A block is the system working, not an outage,
@@ -59,14 +67,46 @@ const gemini: Generate = async (contents, system) => {
 	});
 	const finish = response.candidates?.[0]?.finishReason;
 	const blocked = response.promptFeedback?.blockReason ?? (finish && BLOCKED.has(finish) ? finish : undefined);
-	return { text: response.text, functionCalls: response.functionCalls, content: response.candidates?.[0]?.content, blocked };
+	const u = response.usageMetadata;
+	return {
+		text: response.text,
+		functionCalls: response.functionCalls,
+		content: response.candidates?.[0]?.content,
+		blocked,
+		usage: { input_tokens: u?.promptTokenCount, output_tokens: u?.candidatesTokenCount, thinking_tokens: u?.thoughtsTokenCount }
+	};
 };
+
+/** Where a model call's log line goes: the server log, which Cloud Logging reads as JSON. */
+const toLog: ModelLog = (call) => console.log(modelCallLine(call, env.GOOGLE_CLOUD_PROJECT));
 
 export async function answer(
 	messages: ChatMessage[],
-	options: { origin: string; allowModelCall: () => boolean | Promise<boolean>; generate?: Generate; now?: Date }
+	options: {
+		origin: string;
+		allowModelCall: () => boolean | Promise<boolean>;
+		generate?: Generate;
+		now?: Date;
+		/** The request's trace id (model-log.ts); a new one if the caller has none. */
+		trace?: string;
+		/** Receives one record per model call: tokens, time and outcome, never the words. Defaults to the server log. */
+		log?: ModelLog;
+	}
 ): Promise<string> {
 	const generate = options.generate ?? gemini;
+	const trace = options.trace ?? traceId();
+	const model = env.GEMINI_MODEL ?? assistant.model;
+	const record = (round: number, started: number, outcome: 'answer' | 'tools' | 'blocked' | 'error', reply?: ModelReply) =>
+		(options.log ?? toLog)({
+			assistant: 'chat',
+			model,
+			trace,
+			round: round + 1,
+			outcome,
+			...(outcome === 'tools' && { tools: (reply?.functionCalls ?? []).map((c) => c.name ?? '') }),
+			ms: Date.now() - started,
+			...reply?.usage
+		});
 	const system = systemInstruction(options.now);
 	const contents: Content[] = messages.map((m) => ({ role: m.role, parts: [{ text: m.text }] }));
 	const ctx: ToolContext = { origin: options.origin, booked: false };
@@ -75,24 +115,29 @@ export async function answer(
 		if (!(await options.allowModelCall())) throw new AssistantError('Daily limit reached', 'daily_limit');
 
 		let reply: ModelReply;
+		const started = Date.now();
 		try {
 			reply = await generate(contents, system);
 		} catch (e) {
 			console.error('Gemini request failed', e);
+			record(round, started, 'error');
 			throw new AssistantError('Gemini request failed');
 		}
 
 		if (reply.blocked) {
 			console.warn(`Gemini blocked an answer (${reply.blocked}); sending the refusal`);
+			record(round, started, 'blocked', reply);
 			return REFUSAL;
 		}
 
 		const calls = reply.functionCalls ?? [];
 		if (!calls.length) {
 			const text = reply.text?.trim();
+			record(round, started, text ? 'answer' : 'error', reply);
 			if (!text) throw new AssistantError('Gemini returned no text');
 			return text;
 		}
+		record(round, started, 'tools', reply);
 		if (round >= assistant.maxToolRounds) throw new AssistantError('Too many tool rounds');
 
 		// Keep the model's own turn (it carries the call and any thought signatures), then answer every call.

@@ -121,7 +121,7 @@
 	<h2 id="more" class="head"><Icon name="window" size={20} /> See more</h2>
 	<ul>
 		<li><a href={showcase.sourceUrl}>The source on GitHub</a>: README, tests and pipeline</li>
-		<li><a href={showcase.evalsUrl}>The assistant's evals</a>: how its answers are tested</li>
+		<li><a href="/evals">How the AI is tested and watched</a>: the evals' last recorded results, and what is logged for every model call; the chat's suite is in <a href={showcase.evalsUrl}>its own repository</a></li>
 		<li><a href="/agents/demo">Watch an AI assistant book a cleaning</a>: how an assistant finds LessPane and orders, for Claude, ChatGPT, Gemini, Copilot, Le Chat and Muse; the guide written for agents is <a href="/agents">/agents</a></li>
 		<li><a href={showcase.builtByUrl}>{showcase.builtBy}'s résumé</a>, with its own AI assistant that answers questions about it</li>
 		<li><a href="/owner/crew">What the crew sees</a>: a third kind of sign-in, limited to today's and tomorrow's visits, with everything the job needs and none of the owner's other pages</li>

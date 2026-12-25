@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Content } from '@google/genai';
 
-vi.mock('$app/env/private', () => ({}));
+vi.mock('$app/env/private', () => ({ GEMINI_MODEL: undefined, GOOGLE_CLOUD_PROJECT: undefined }));
 
 const saved: Record<string, unknown>[] = [];
 vi.mock('../store.ts', () => ({
@@ -190,6 +190,39 @@ describe('limits shared across instances', () => {
 		expect([await limits.allowRequest('1.1.1.1', t), await limits.allowRequest('1.1.1.1', t), await limits.allowRequest('1.1.1.1', t)]).toEqual([true, true, false]);
 		expect([await limits.allowModelCall(t), await limits.allowModelCall(t)]).toEqual([true, false]);
 		spy.mockRestore();
+	});
+});
+
+describe('what is logged for each model call', () => {
+	it('is one record per call with the same trace, the tool names and the tokens, and none of the words', async () => {
+		const secret = 'My gate code is 4471 and I live at 9 Private Lane';
+		const logged: Record<string, unknown>[] = [];
+		let n = 0;
+		const generate = async () =>
+			++n === 1
+				? { functionCalls: [{ id: 'c1', name: 'estimate_price', args: { windows: 12, stories: 1, service: 'exterior', addons: [] } }], usage: { input_tokens: 800, output_tokens: 20 } }
+				: { text: 'That would be $120. SECRET-ANSWER', usage: { input_tokens: 950, output_tokens: 15, thinking_tokens: 4 } };
+		await answer([{ role: 'user', text: secret }], { origin: 'x', allowModelCall: () => true, generate, trace: 'f'.repeat(32), log: (c) => void logged.push(c) });
+
+		expect(logged.map((c) => [c.round, c.outcome, c.trace])).toEqual([
+			[1, 'tools', 'f'.repeat(32)],
+			[2, 'answer', 'f'.repeat(32)]
+		]);
+		expect(logged[0]).toMatchObject({ assistant: 'chat', tools: ['estimate_price'], input_tokens: 800, output_tokens: 20 });
+		expect(logged[1]).toMatchObject({ input_tokens: 950, thinking_tokens: 4 });
+		expect(typeof logged[0].ms).toBe('number');
+		expect(JSON.stringify(logged)).not.toMatch(/gate code|4471|Private Lane|SECRET-ANSWER|\$120|"windows"/);
+	});
+
+	it('records a failed call and a blocked one', async () => {
+		const logged: Record<string, unknown>[] = [];
+		const log = (c: Record<string, unknown>) => void logged.push(c);
+		const messages = [{ role: 'user' as const, text: 'Hi' }];
+		const quiet = [vi.spyOn(console, 'error').mockImplementation(() => {}), vi.spyOn(console, 'warn').mockImplementation(() => {})];
+		await answer(messages, { origin: 'x', allowModelCall: () => true, generate: async () => Promise.reject(new Error('down')), log }).catch(() => {});
+		await answer(messages, { origin: 'x', allowModelCall: () => true, generate: async () => ({ blocked: 'SAFETY' }), log });
+		quiet.forEach((q) => q.mockRestore());
+		expect(logged.map((c) => c.outcome)).toEqual(['error', 'blocked']);
 	});
 });
 

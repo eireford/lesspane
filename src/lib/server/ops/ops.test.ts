@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // The operations demo: synthetic data, tool permissions, approvals, limits and the API. No Google or Anthropic
 // calls: the model is replaced by scripted replies through the SDK's own HTTP layer.
 
-vi.mock('$app/env/private', () => ({ STORAGE: undefined, ANTHROPIC_API_KEY: undefined, CLAUDE_MODEL: undefined, OWNER_EMAIL: undefined }));
+vi.mock('$app/env/private', () => ({ STORAGE: undefined, ANTHROPIC_API_KEY: undefined, CLAUDE_MODEL: undefined, OWNER_EMAIL: undefined, GOOGLE_CLOUD_PROJECT: undefined }));
 
 const alerts: string[] = [];
 vi.mock('../alerts.ts', () => ({

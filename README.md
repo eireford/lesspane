@@ -167,6 +167,24 @@ The operations (`src/lib/server/agent-api.ts`, run by `src/lib/server/orders.ts`
   `-- --book --log <dev server log>` to book and confirm locally); and the `lesspane-agent` suite in
   [ai-evals](https://github.com/eireford/ai-evals), where Gemini acts as a customer's assistant over MCP.
 
+## AI tooling: what is tested and what is logged
+
+- **`/evals`** shows the last recorded eval results, read from `evals/results/`: `ops.json` is written by
+  `npm run evals:ops` itself; `chat.json` is copied by hand from the chat suite's last run in
+  [ai-evals](https://github.com/eireford/ai-evals) and says so. Nothing on the page is typed in.
+- **Every model call is one log line** (`component: "model-calls"`, `src/lib/server/model-log.ts`), the same shape
+  for the chat (Gemini) and the back-office assistant (Claude): assistant, model, trace id, round, outcome (answer,
+  tools, blocked, error), tool names, tokens, milliseconds, and for Claude the cost. Never the words, a tool's
+  arguments or an IP address.
+- **Trace id:** Google's own when Cloud Run supplies one, so the calls group with the request in Cloud Logging;
+  `/api/chat` returns it as `trace` and `X-Trace-Id`. A back-office run has one per run (`trace` on the run).
+- **Reading them:**
+  ```bash
+  gcloud logging read 'jsonPayload.component="model-calls"' --project lesspane --freshness 1d \
+    --format 'table(timestamp, jsonPayload.assistant, jsonPayload.outcome, jsonPayload.ms, jsonPayload.input_tokens, jsonPayload.output_tokens, jsonPayload.trace)'
+  ```
+- Gemini calls carry no cost: no price list for it is in the code. Add one beside `assistant` in `config.ts` to get it.
+
 ## The screenshot test (`/admin/tests`)
 
 The owner's admin has a **Tests** tab. **Run the screenshot test** opens every page (`testPages` in
