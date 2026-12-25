@@ -6,8 +6,8 @@ import type { RequestHandler } from './$types';
 
 // The token endpoint: an authorization code and its PKCE verifier in, a one-hour access token out (oauth.ts).
 // OAuth sends this as a form. SvelteKit refuses form posts from other origins before any route runs, which is
-// right for the site's own forms and wrong for this one endpoint, so server.js relabels its content type on the
-// way in (see there); the body is the same form either way. JSON is accepted too.
+// right for the site's own forms and wrong for this endpoint, so server.js relabels its content type on the way
+// in (see there); the body is the same form either way. JSON is accepted too.
 export const POST: RequestHandler = async ({ request, url, getClientAddress }) => {
 	if (!allowAgentRequest(request, getClientAddress)) return tooMany();
 	const text = await request.text();
