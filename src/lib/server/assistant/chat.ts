@@ -1,11 +1,13 @@
 import * as env from '$app/env/private';
 import type { Content, FunctionCall, GoogleGenAI } from '@google/genai';
 import { assistant } from '#lib/config.ts';
+import type { ContactDraft } from '#lib/contact-message.ts';
 import { systemInstruction } from './knowledge.ts';
 import { modelCallLine, traceId, type ModelLog } from '../model-log.ts';
 import { runTool, toolDeclarations, type ToolContext } from './tools.ts';
 
-// One chat turn: send the conversation to Gemini, run any tools it asks for (estimate, ZIP check, booking),
+// One chat turn: send the conversation to Gemini, run any tools it asks for (estimate, ZIP check, booking, a
+// contact-form draft),
 // and return its answer. The browser keeps the conversation and sends it whole each turn.
 
 export type ChatMessage = { role: 'user' | 'model'; text: string };
@@ -80,19 +82,26 @@ const gemini: Generate = async (contents, system) => {
 /** Where a model call's log line goes: the server log, which Cloud Logging reads as JSON. */
 const toLog: ModelLog = (call) => console.log(modelCallLine(call, env.GOOGLE_CLOUD_PROJECT));
 
-export async function answer(
-	messages: ChatMessage[],
-	options: {
-		origin: string;
-		allowModelCall: () => boolean | Promise<boolean>;
-		generate?: Generate;
-		now?: Date;
-		/** The request's trace id (model-log.ts); a new one if the caller has none. */
-		trace?: string;
-		/** Receives one record per model call: tokens, time and outcome, never the words. Defaults to the server log. */
-		log?: ModelLog;
-	}
-): Promise<string> {
+export type AnswerOptions = {
+	origin: string;
+	allowModelCall: () => boolean | Promise<boolean>;
+	generate?: Generate;
+	now?: Date;
+	/** The request's trace id (model-log.ts); a new one if the caller has none. */
+	trace?: string;
+	/** Receives one record per model call: tokens, time and outcome, never the words. Defaults to the server log. */
+	log?: ModelLog;
+};
+
+/** One turn's reply, and the contact-form draft the assistant made in it, if it made one. */
+export type Turn = { reply: string; draft?: ContactDraft };
+
+/** The reply alone; see `turn`. */
+export async function answer(messages: ChatMessage[], options: AnswerOptions): Promise<string> {
+	return (await turn(messages, options)).reply;
+}
+
+export async function turn(messages: ChatMessage[], options: AnswerOptions): Promise<Turn> {
 	const generate = options.generate ?? gemini;
 	const trace = options.trace ?? traceId();
 	const model = env.GEMINI_MODEL ?? assistant.model;
@@ -127,7 +136,8 @@ export async function answer(
 		if (reply.blocked) {
 			console.warn(`Gemini blocked an answer (${reply.blocked}); sending the refusal`);
 			record(round, started, 'blocked', reply);
-			return REFUSAL;
+			// A blocked reply carries no draft, even if one was made earlier in the turn.
+			return { reply: REFUSAL };
 		}
 
 		const calls = reply.functionCalls ?? [];
@@ -135,7 +145,7 @@ export async function answer(
 			const text = reply.text?.trim();
 			record(round, started, text ? 'answer' : 'error', reply);
 			if (!text) throw new AssistantError('Gemini returned no text');
-			return text;
+			return { reply: text, ...(ctx.draft && { draft: ctx.draft }) };
 		}
 		record(round, started, 'tools', reply);
 		if (round >= assistant.maxToolRounds) throw new AssistantError('Too many tool rounds');

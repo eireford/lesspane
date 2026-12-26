@@ -8,6 +8,8 @@
 
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { DRAFT_EVENT, DRAFT_KEY, cleanDraft, type ContactDraft } from '#lib/contact-message.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { assistant, business } from '#lib/config.ts';
 	import { formatChat } from '#lib/chat-format.ts';
@@ -15,7 +17,8 @@
 	// The chat assistant: a "Chat" button on every page that opens a panel. The conversation lives in the
 	// browser (sessionStorage, so it survives moving between pages) and is sent whole to /api/chat each turn.
 
-	type Message = { role: 'user' | 'model'; text: string };
+	/** `draft`: a message for the contact form that the assistant wrote with this reply. Shown under it; never sent from here. */
+	type Message = { role: 'user' | 'model'; text: string; draft?: ContactDraft };
 	const STORAGE_KEY = 'lesspane-chat';
 	const GREETING = business.showcase.enabled
 		? "Hi! I can explain our window cleaning, estimate your price and book a visit. (This is a demo, so bookings aren't real.) What can I help with?"
@@ -95,13 +98,15 @@
 			const response = await fetch('/api/chat', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ messages })
+				body: JSON.stringify({ messages: messages.map(({ role, text }) => ({ role, text })) })
 			});
 			const data = await response.json().catch(() => ({}));
 			if (!response.ok || typeof data.reply !== 'string') {
 				throw new Error(typeof data.error === 'string' ? data.error : "The assistant isn't available right now.");
 			}
-			messages = [...messages, { role: 'model', text: data.reply }];
+			// The server cleaned the draft; cleaning it again here costs nothing and trusts nothing.
+			const draft = cleanDraft(data.draft);
+			messages = [...messages, { role: 'model', text: data.reply, ...(draft && { draft }) }];
 		} catch (e) {
 			// Take the message back so it can be sent again, and say what went wrong.
 			messages = messages.slice(0, -1);
@@ -115,6 +120,23 @@
 			await scrollDown();
 			field?.focus();
 		}
+	}
+
+	/**
+	 * Hands a draft to the contact form: through this tab's storage, never the address bar, so the customer's words
+	 * don't land in history or server logs. The form shows it for the customer to read, change and send.
+	 */
+	async function openDraft(draft: ContactDraft) {
+		try {
+			sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+		} catch {
+			problem = 'Could not pass the draft to the contact form. You can copy it from here instead.';
+			return;
+		}
+		open = false;
+		await goto('/contact');
+		// Already on the form: tell it a new draft is waiting.
+		window.dispatchEvent(new CustomEvent(DRAFT_EVENT));
 	}
 
 	function restart() {
@@ -170,6 +192,14 @@
 						{/each}
 					{/if}
 				</div>
+				{#if m.draft}
+					{@const draft = m.draft}
+					<div class="draft" role="group" aria-label="Draft message to LessPane">
+						<p class="draft-title"><Icon name="mail" size={16} /> Draft message · not sent</p>
+						<p class="draft-text">{draft.message}</p>
+						<button type="button" class="draft-open" onclick={() => openDraft(draft)}>Open in the contact form</button>
+					</div>
+				{/if}
 			{/each}
 			{#if sending}
 				<div class="msg model typing" aria-label="The assistant is typing"><span></span><span></span><span></span></div>
@@ -214,6 +244,43 @@
 {/if}
 
 <style>
+	.draft {
+		align-self: stretch;
+		padding: 10px 12px;
+		border: 2px dashed var(--ink);
+		border-radius: var(--sketchy);
+		background: var(--paper);
+	}
+
+	.draft-title {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		margin: 0 0 6px;
+		font-size: 0.85rem;
+		font-weight: 600;
+	}
+
+	.draft-text {
+		margin: 0 0 10px;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		max-height: 11em;
+		overflow-y: auto;
+	}
+
+	.draft-open {
+		min-height: 44px;
+		padding: 0 14px;
+		border: 2px solid var(--ink);
+		border-radius: var(--sketchy);
+		background: var(--brand);
+		color: var(--brand-ink);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+	}
+
 	.launcher {
 		position: fixed;
 		right: 16px;

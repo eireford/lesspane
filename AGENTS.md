@@ -59,6 +59,10 @@ that theme's lessons.
   booking through its tools, which call `computeQuote` and the shared validators. Never let the model set a price
   or skip validation. Business facts it states belong in `config.ts` (`pricing`, `policies`); unconfirmed ones are
   listed in `docs/assistant-questions.md` (open items there; decisions recorded). Keep it up to date when you add one.
+- The contact form (`/contact`, `src/lib/contact-message.ts`) emails the owner and stores nothing. The chat may
+  draft a message for it (`draft_message`), and that tool must stay unable to send: it only returns words for the
+  form, which the person sends. Never give the chat a tool that emails, and never carry a draft in a URL. Run
+  `npm run evals:draft` (real Gemini, well under a cent) when the chat's prompt, tools or model change.
 - Outside AI agents order through `src/lib/server/orders.ts` (MCP at `/mcp`, HTTP at `/api/v1`, tools defined once in
   `agent-api.ts`). The same rules as the chat: prices from `computeQuote`, the shared validators, and an agent's
   request waits for the customer to confirm it by email (`awaiting_customer`). See `docs/agent-ordering-plan.md`.

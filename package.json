@@ -1,6 +1,6 @@
 {
   "name": "lesspane",
-  "version": "0.14.3",
+  "version": "0.15.0",
   "private": true,
   "type": "module",
   "imports": {
@@ -27,7 +27,8 @@
     "smoke:agent": "node scripts/agent-smoke.mjs",
     "smoke:oauth": "node scripts/oauth-smoke.mjs",
     "admin:agent": "node scripts/admin-agent.mjs",
-    "evals:ops": "vitest run --config vitest.evals.config.ts"
+    "evals:ops": "vitest run --config vitest.evals.config.ts evals/ops.eval.ts",
+    "evals:draft": "vitest run --config vitest.evals.config.ts evals/draft.eval.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.18.0",

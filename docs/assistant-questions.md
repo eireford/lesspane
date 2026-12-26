@@ -63,6 +63,16 @@ what is still open.
 | 37 | Reviews and licensing | Labelled sample testimonials on the home page (demo only); claim no real ones (open, above) |
 | 38 | Launch | Stay in demo mode; launch checklist saved |
 
+## Messages to the owner (2026-12-25)
+
+Eire asked for the chat to draft messages for a contact form. How it works, and why:
+
+- The chat drafts; the customer sends. `draft_message` only returns words for the form at `/contact`. The chat has
+  no tool that emails, so no instruction in a conversation can make it send anything.
+- The draft is in the customer's voice and uses only what they said: no prices or promises from the assistant.
+- The message is emailed to the owner and not saved on the site.
+- Tested by unit tests, the browser smoke test (`--chat`) and `npm run evals:draft` on the real model.
+
 ## Sources for the price ranges
 
 Published 2025–2026 guides, read as search summaries rather than full pages: Housecall Pro

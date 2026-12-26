@@ -106,6 +106,11 @@ the services and how LessPane works, answers window-cleaning questions, estimate
 - **Prices and bookings:** the assistant uses tools that run the site's own code. `estimate_price` uses
   `computeQuote`, `check_zip` uses the service-area list, and `book_appointment` uses the same validation, storage,
   emails and calendar sync as `/book`. The model never sets a price.
+- **Messages to the owner:** the chat can draft one (`draft_message`) when a customer wants a person or asks for
+  something it can't do. The draft shows under the reply with a button that opens it in the contact form
+  (`/contact`), passed through the tab's `sessionStorage`, never the address bar. The chat has no tool that sends:
+  the customer reads the draft, changes it and presses Send, or doesn't. The draft is cleaned on the server and
+  again in the browser (`src/lib/contact-message.ts`: hidden characters out, 2,000 characters at most).
 - **Confirmation before booking:** it shows a summary, asks the customer to confirm, books at most once per reply,
   and returns the customer's private manage link.
 - **What it knows:** prices and packages come from `config.ts`. How LessPane works is in `policies` in the same
@@ -117,8 +122,19 @@ the services and how LessPane works, answers window-cleaning questions, estimate
   shares them; if Firestore fails, each instance falls back to its own count.
 - **Locally:** chat needs Google credentials (`gcloud auth application-default login`) and
   `GOOGLE_CLOUD_PROJECT=lesspane`. Without them the panel shows "isn't available" and the rest of the site works.
-- **Testing:** `npm run smoke -- --chat` asks it a question in the browser (a real Gemini call).
+- **Testing:** `npm run smoke -- --chat` asks it a question in the browser and has it draft a message that opens
+  in the contact form (real Gemini calls). `npm run evals:draft` runs the drafting cases three times each on the
+  real model, graded by code, and rewrites `evals/results/draft.json`, which `/evals` shows; commit it after a run.
 - **Other AI agents ordering on their own:** see the next section.
+
+### Contact form (`/contact`)
+
+A message to the owner: email (required, so the owner can answer), name (optional) and up to 2,000 characters. It
+is emailed to `OWNER_EMAIL` (the site's contact address if that isn't set) with the writer as the reply address,
+and is not saved in the database. The page says "Sent" only when the email went; if it fails, the page says so and
+gives the email address. Limits: 3 a minute per visitor IP and 100 a day for the site (`contactForm` in
+`config.ts`), counted across instances, with the usual limit alert. A hidden field catches bots. The log gets one
+`contact-form` line per message with the outcome, never the writer or the words.
 
 The home page also shows three **sample testimonials** (`testimonials` in `config.ts`), each tagged "Sample". They
 show only in showcase mode, and the assistant never quotes them.

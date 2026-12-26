@@ -42,7 +42,7 @@
 		<!-- Back to the landing page with nothing chosen: a plain link drops the quote's query string and state -->
 		<a class="start-over" href="/" data-sveltekit-reload><Icon name="undo" size={18} /> Start over</a>
 	{/if}
-	<p>LessPane · Eastern Shore, MD · <a href="mailto:{business.contactEmail}">{business.contactEmail}</a> · <a href="/privacy">Privacy</a>{#if showcase.enabled} · <a href="/trust">Trust</a>{/if}</p>
+	<p>LessPane · Eastern Shore, MD · <a href="mailto:{business.contactEmail}">{business.contactEmail}</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a>{#if showcase.enabled} · <a href="/trust">Trust</a>{/if}</p>
 	<p class="version">Version {appVersion}</p>
 	{#if showcase.enabled}
 		<p>

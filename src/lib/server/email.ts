@@ -1,4 +1,5 @@
 import * as env from '$app/env/private';
+import { business } from '#lib/config.ts';
 import { googleFetch, SCOPES } from './google';
 import { APPROVAL_MINUTES } from './oauth.ts';
 import {
@@ -9,6 +10,7 @@ import {
 	ownerAgentDeclined,
 	ownerAgentPending,
 	ownerAlert,
+	ownerContactMessage,
 	ownerLimitReached,
 	ownerSendFailure,
 	ownerTestEmail,
@@ -146,3 +148,11 @@ export async function notifyOwnerOfLimit(limit: { name: string; limit: string; s
 	if (env.OWNER_EMAIL) await deliver(toOwner(ownerLimitReached(limit, detail, env.OWNER_EMAIL, when)));
 }
 
+
+/**
+ * A contact-form message, to the owner (OWNER_EMAIL; the site's contact address if that isn't set). The outcome is
+ * returned so the page never says "sent" when it wasn't. Nothing is saved: the email is the only copy.
+ */
+export async function sendContactMessage(m: { name: string; email: string; message: string }, origin: string): Promise<SendOutcome> {
+	return deliver(toOwner(ownerContactMessage(m, env.OWNER_EMAIL || business.contactEmail, origin)));
+}

@@ -1,5 +1,5 @@
 import * as env from '$app/env/private';
-import { agents, assistant, opsDemo } from '#lib/config.ts';
+import { agents, assistant, contactForm, opsDemo } from '#lib/config.ts';
 import { notifyOwnerOfLimit } from './email.ts';
 import { db } from './store.ts';
 
@@ -23,7 +23,9 @@ export type LimitKind =
 	| 'ops-site-runs'
 	| 'ops-run-budget'
 	| 'claude-api'
-	| 'sign-in-emails';
+	| 'sign-in-emails'
+	| 'contact-per-minute'
+	| 'contact-daily';
 
 export type LimitInfo = { name: string; limit: string; setting: string };
 
@@ -49,6 +51,16 @@ export function limitInfo(kind: LimitKind): LimitInfo {
 			name: 'AI agents, sign-in emails from the whole site',
 			limit: 'sign-in emails an hour, all addresses together',
 			setting: 'SIGN_IN_EMAILS_PER_HOUR_SITE in src/lib/server/oauth-http.ts'
+		},
+		'contact-per-minute': {
+			name: 'contact form, messages per visitor',
+			limit: `${contactForm.perMinute} a minute per visitor IP`,
+			setting: 'contactForm.perMinute in src/lib/config.ts'
+		},
+		'contact-daily': {
+			name: 'contact form, messages per day',
+			limit: `${contactForm.perDay} messages a day, all visitors together`,
+			setting: 'contactForm.perDay in src/lib/config.ts'
 		},
 		'open-requests-per-email': {
 			name: 'AI agents, open requests per customer email',

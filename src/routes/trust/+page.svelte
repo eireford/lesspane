@@ -101,6 +101,8 @@
 		<dd>
 			It may answer, price a job, check a ZIP code and book a visit. Each of those is a tool that runs the site's own
 			code, so it cannot make up a price or skip a check. It asks before it books, and books at most once per reply.
+			It may also draft a message to the owner. The draft only fills the <a href="/contact">contact form</a> in the
+			visitor's browser: the chat has no tool that sends a message, so the visitor reads it and sends it, or doesn't.
 		</dd>
 		<dt>The back-office assistant ({data.opsModel})</dt>
 		<dd>

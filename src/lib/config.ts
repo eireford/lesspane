@@ -142,6 +142,21 @@ export const assistant = {
 	dailyModelCalls: 500
 };
 
+// ---------- Contact form ----------
+
+/**
+ * The contact form at /contact: a message to the owner by email, not saved in the database. The chat assistant may
+ * draft one (`draft_message`), which the person reads, changes and sends; the assistant cannot send it.
+ */
+export const contactForm = {
+	/** Longest message, and longest name, in characters. The assistant's draft is cut to the same length. */
+	maxMessageChars: 2000,
+	maxNameChars: 100,
+	/** Messages one visitor IP may send a minute, and all visitors together a day, across every instance. */
+	perMinute: 3,
+	perDay: 100
+};
+
 // ---------- Operations assistant demo ----------
 
 /**

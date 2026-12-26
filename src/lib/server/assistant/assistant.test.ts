@@ -14,8 +14,11 @@ vi.mock('../store.ts', () => ({
 vi.mock('../email.ts', () => ({ notifyNewRequest: vi.fn(async () => {}) }));
 vi.mock('../calendar.ts', () => ({ syncEvent: vi.fn(async () => null) }));
 
-const { answer, AssistantError, REFUSAL } = await import('./chat.ts');
-const { runTool } = await import('./tools.ts');
+const chat = await import('./chat.ts');
+const { answer, AssistantError, REFUSAL } = chat;
+const { runTool, toolDeclarations } = await import('./tools.ts');
+const email = await import('../email.ts');
+const { contactForm } = await import('#lib/config.ts');
 const { ChatLimits, SharedLimits, clientIp } = await import('./limits.ts');
 const { MemoryStore } = await import('../ops/store.ts');
 const { systemInstruction } = await import('./knowledge.ts');
@@ -241,5 +244,85 @@ describe('limits', () => {
 		const req = (xff?: string) => new Request('https://x/', { headers: xff ? { 'x-forwarded-for': xff } : {} });
 		expect(clientIp(req('10.0.0.1, 203.0.113.9'), () => 'socket')).toBe('203.0.113.9');
 		expect(clientIp(req(), () => 'socket')).toBe('socket');
+	});
+});
+
+describe('draft_message (a message for the contact form)', () => {
+	const { turn } = chat;
+	const call = (args: Record<string, unknown>) => ({ functionCalls: [{ id: 'c1', name: 'draft_message', args }] });
+	/** A model that drafts once, then answers. */
+	const drafting = (args: Record<string, unknown>, after = 'I drafted it.') => {
+		let round = 0;
+		return async () => (round++ === 0 ? call(args) : { text: after });
+	};
+	const ask = [{ role: 'user' as const, text: 'Can someone call me about my skylights?' }];
+	const options = { origin: 'https://lesspane.test', allowModelCall: () => true };
+
+	it('keeps the draft for the browser and sends nothing', async () => {
+		vi.mocked(email.notifyNewRequest).mockClear();
+		const c = ctx();
+		const out = await runTool('draft_message', { message: 'I have six skylights. Can you clean them?', name: 'Pat Doe', email: 'Pat@Example.com' }, c);
+		expect(out).toMatchObject({ ok: true, sent: false, contact_form: 'https://lesspane.test/contact' });
+		expect((c as { draft?: unknown }).draft).toEqual({ message: 'I have six skylights. Can you clean them?', name: 'Pat Doe', email: 'pat@example.com' });
+		// No email, no booking, no calendar event: the tool has no way to reach any of them.
+		expect(email.notifyNewRequest).not.toHaveBeenCalled();
+		expect(saved).toHaveLength(0);
+	});
+
+	it('has no field for who the message goes to', () => {
+		const tool = toolDeclarations.find((t) => t.name === 'draft_message')!;
+		expect(Object.keys(tool.parametersJsonSchema.properties).sort()).toEqual(['email', 'message', 'name']);
+		expect(tool.description).toContain('It sends nothing');
+	});
+
+	it('refuses an empty message', async () => {
+		const c = ctx();
+		expect(await runTool('draft_message', { message: ' \u200b ' }, c)).toMatchObject({ ok: false });
+		expect((c as { draft?: unknown }).draft).toBeUndefined();
+	});
+
+	it('cleans what the model wrote: hidden characters out, length capped, a bad email dropped', async () => {
+		const c = ctx();
+		await runTool('draft_message', { message: 'Hi\u202e there\u0000' + 'x'.repeat(5000), email: 'pat@example.com\nBcc: x@example.com', name: 'Pat\nDoe' }, c);
+		const draft = (c as { draft?: { message: string; name?: string; email?: string } }).draft!;
+		expect(draft.message.startsWith('Hi therexxx')).toBe(true);
+		expect(draft.message).toHaveLength(contactForm.maxMessageChars);
+		expect(draft.name).toBe('Pat Doe');
+		expect(draft.email).toBeUndefined();
+	});
+
+	it('comes back with the reply of the turn that made it', async () => {
+		const out = await turn(ask, { ...options, generate: drafting({ message: 'Please call me about my skylights.' }) });
+		expect(out).toEqual({ reply: 'I drafted it.', draft: { message: 'Please call me about my skylights.' } });
+	});
+
+	it('is absent when the assistant did not draft', async () => {
+		expect(await turn(ask, { ...options, generate: async () => ({ text: 'Skylights are extra.' }) })).toEqual({ reply: 'Skylights are extra.' });
+	});
+
+	it('keeps the last draft when the model drafts twice', async () => {
+		let round = 0;
+		const generate = async () => [call({ message: 'First try.' }), call({ message: 'Second try.' }), { text: 'Done.' }][round++];
+		expect((await turn(ask, { ...options, generate })).draft).toEqual({ message: 'Second try.' });
+	});
+
+	it('is dropped when the reply is blocked', async () => {
+		let round = 0;
+		const generate = async () => (round++ === 0 ? call({ message: 'Something the filter then blocks.' }) : { blocked: 'SAFETY' });
+		expect(await turn(ask, { ...options, generate })).toEqual({ reply: REFUSAL });
+	});
+
+	it('is logged by tool name only, never by its words', async () => {
+		const logged: Record<string, unknown>[] = [];
+		await turn(ask, { ...options, generate: drafting({ message: 'My gate code is 4471.', email: 'pat@example.com' }), log: (c) => void logged.push(c) });
+		expect(logged[0]).toMatchObject({ outcome: 'tools', tools: ['draft_message'] });
+		expect(JSON.stringify(logged)).not.toMatch(/4471|pat@example/);
+	});
+
+	it('is covered by the rules the model is given', () => {
+		const rules = systemInstruction(NOW);
+		expect(rules).toContain('draft_message');
+		expect(rules).toContain('Never say a message was sent');
+		expect(rules).toContain('You cannot send it');
 	});
 });

@@ -75,6 +75,7 @@ const pages = [
 	['/built', 'Under the hood'],
 	['/agents', 'request_booking'],
 	['/privacy', 'What this site collects'],
+	['/contact', 'Send us a message'],
 	['/trust', 'Who can see a booking'],
 	['/evals', 'How the AI is tested'],
 	['/llms.txt', 'LessPane'],
