@@ -1,5 +1,5 @@
 # ---- Build ----
-FROM node:22-slim AS build
+FROM node:26-slim AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
@@ -7,7 +7,7 @@ COPY . .
 RUN npm run build && npm prune --omit=dev
 
 # ---- Run ----
-FROM node:22-slim
+FROM node:26-slim
 WORKDIR /app
 # Chromium for the screenshot test in /admin/tests (src/lib/server/screenshots), with fonts for the page text.
 RUN apt-get update \
