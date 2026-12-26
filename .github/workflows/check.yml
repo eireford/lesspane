@@ -32,7 +32,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Known flaws in dependencies (high or worse fails)
         run: npm audit --audit-level=high
-      - name: Type check, unit tests, build
+      - name: Lint, type check, unit tests, build
         run: npm run verify
       - name: Start the production build
         run: |
@@ -49,7 +49,7 @@ jobs:
           OWNER_EMAIL: owner@example.com
           SESSION_SECRET: ci-only-not-a-secret
       - name: A customer in a browser (books a visit)
-        run: npm run smoke -- --url http://localhost:8080 --book --chrome "$(which google-chrome)"
+        run: npm run smoke -- --url http://localhost:8080 --book --axe --chrome "$(which google-chrome)"
       - name: An outside AI agent (books, confirms as the customer, cancels)
         run: npm run smoke:agent -- --url http://localhost:8080 --book --log .data/server.log
       - name: An AI agent's app signing its person in (OAuth, with the approval link read from the log)

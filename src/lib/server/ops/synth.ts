@@ -84,8 +84,6 @@ function addVisit(sb: Sandbox, rng: Rng, customerId: string, date: string, statu
 type Who = ReturnType<typeof person>;
 type Template = { key: string; channel: Message['channel']; rating?: number; subject: string; body: (p: Who, sb: Sandbox) => string; sender?: () => { name: string; email: string }; existing?: 'booked' | 'done' };
 
-const storyWord = (n: number) => (n === 1 ? 'one-story' : n === 2 ? 'two-story' : 'three-story');
-
 export const TEMPLATES: Template[] = [
 	{
 		key: 'quote-request',

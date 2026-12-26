@@ -32,7 +32,7 @@ steps:
     name: node:22-slim
     entrypoint: bash
     # The audit gate counts devDependencies too: SvelteKit and Vite are bundled into the server build.
-    args: ['-c', 'npm ci --no-audit --no-fund && npm audit --audit-level=high && npm run check && npm test']
+    args: ['-c', 'npm ci --no-audit --no-fund && npm audit --audit-level=high && npm run lint && npm run check && npm test']
 
   - id: build
     name: gcr.io/cloud-builders/docker
@@ -97,6 +97,23 @@ steps:
     name: node:22-slim
     entrypoint: node
     args: ['scripts/deploy-check.mjs', 'https://${_SERVICE}-${PROJECT_NUMBER}.${_REGION}.run.app', '--env', '${_APP_ENV}', '--wait', '120']
+
+  # The browser smoke test against what was just deployed: headless Chromium walks the quote, the booking page, the
+  # owner's demo and the chat panel, and axe-core checks each screen against WCAG 2 A and AA (scripts/smoke.mjs).
+  # No booking is sent and the assistant is not asked anything, so it costs no model call and writes nothing.
+  # The Playwright image is used only for its Chromium and Node; the script drives the browser itself.
+  - id: browser-smoke
+    name: mcr.microsoft.com/playwright:v1.65.2-noble
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        npm ci --no-audit --no-fund --ignore-scripts
+        CHROME=$$(ls /ms-playwright/chromium-*/chrome-linux*/chrome | head -1) \
+          node scripts/smoke.mjs --axe --out /tmp/shots \
+          --url https://${_SERVICE}-${PROJECT_NUMBER}.${_REGION}.run.app
+    waitFor: ['deploy-check']
 
 images:
   - ${_IMAGE}

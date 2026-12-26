@@ -52,6 +52,7 @@ const post = (path, body, headers = {}) =>
 // 1. The new release is the one serving. A new revision takes a moment to get the traffic, so wait for it.
 await check(`/health says version ${version}${opts.env ? ` on ${opts.env}` : ''}`, async () => {
 	const until = Date.now() + Number(opts.wait) * 1000;
+	// eslint-disable-next-line no-useless-assignment -- the starting value is what a first failed request reports
 	let last = 'no answer';
 	for (;;) {
 		try {

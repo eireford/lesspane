@@ -128,7 +128,7 @@
 	}
 
 	onMount(async () => {
-		let id: string | null = null;
+		let id: string | null;
 		try {
 			id = localStorage.getItem(KEY);
 		} catch {

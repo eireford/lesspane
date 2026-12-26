@@ -18,13 +18,17 @@ that theme's lessons.
 ## Commands
 
 - `npm run dev`: dev server on http://localhost:5173 (file storage, emails to console)
-- `npm run verify`: type check + unit tests + build. Run before committing.
+- `npm run verify`: lint + type check + unit tests + build. Run before committing.
+- A Stop hook (`.claude/settings.json`, `.claude/hooks/verify.sh`) runs lint, the type check and the tests when an
+  agent tries to end its turn with code that differs from `origin/main`, and sends it back if they fail.
 - Every pull request is checked by GitHub Actions (`.github/workflows/check.yml`): the audit, `verify`, then the
   production build is started and played as a customer in a browser and as an outside AI agent, both booking.
-  Wait for it to pass before merging. To run the same thing locally, start `npm start` (the build, through
+  Wait for it to pass before merging (`gh pr checks --watch`). `claude-review.yml` adds Claude's review once its
+  secret is set. To run the same thing locally, start `npm start` (the build, through
   `server.js`) with `STORAGE=file` and point `npm run smoke` and `npm run smoke:agent` at it: the dev server skips
   some of SvelteKit's request checks, so a pass there proves less.
-- `npm run smoke`: headless Chromium plays every control; needs the dev server running. Add `-- --book` to
+- `npm run smoke`: headless Chromium plays every control; needs the dev server running. `--axe` also checks each
+  screen against WCAG 2 A and AA; the pull request check and the pipeline (after each deploy) run it that way. Add `-- --book` to
   also submit a booking, and `-- --chat` to ask the chat assistant a question (a real Gemini call; needs
   credentials). Screenshots land in `.shots/`; read them to check visual changes.
 - `npm run seed`: sample requests for `/admin`.
