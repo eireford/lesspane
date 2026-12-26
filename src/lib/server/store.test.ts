@@ -50,6 +50,11 @@ describe('a request’s history', () => {
 
 		const agent = (await store.saveRequest({ ...input, source: 'agent', agent_name: 'Claude, Anthropic', status: 'awaiting_customer' })).record;
 		expect(agent.history![0]).toMatchObject({ by: 'agent', who: 'Claude, Anthropic' });
+		expect(agent.history![0].what).toContain('waiting for the customer to confirm');
+
+		const signedIn = (await store.saveRequest({ ...input, source: 'agent', agent_name: 'Claude, Anthropic', agent_verified: true, status: 'new' })).record;
+		expect(signedIn.history![0]).toMatchObject({ by: 'agent', who: 'Claude, Anthropic' });
+		expect(signedIn.history![0].what).toContain('no emailed confirmation needed');
 	});
 
 	it('gains a line for a status change, saved with the change itself', async () => {

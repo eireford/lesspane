@@ -26,7 +26,7 @@
 
 	const safety: { title: string; text: string }[] = [
 		{ title: 'Prices only from LessPane', text: 'Every price comes from the site\'s own pricing code. A booking must carry a quote id that LessPane signed, so an agent can\'t change the price or make one up.' },
-		{ title: 'Nothing booked behind your back', text: `An agent's request waits until the customer taps Confirm in an email the agent never sees. Unconfirmed requests lapse after ${agents.confirmHours} hours.` },
+		{ title: 'Nothing booked behind your back', text: `An agent's request waits until the customer taps Confirm in an email the agent never sees, unless the customer signed that agent in from their own inbox. Unconfirmed requests lapse after ${agents.confirmHours} hours.` },
 		{ title: 'A person checks, at first', text: 'The owner sees which requests came from an agent, and phones the customer about each one until agents have earned trust.' },
 		{ title: 'No double bookings', text: 'A retry with the same request id and quote id returns the same booking, so a dropped connection can\'t book twice.' },
 		{ title: 'Limits', text: `${agents.requestsPerMinute} requests a minute from one address, and ${agents.openRequestsPerEmail} open requests per customer email.` },

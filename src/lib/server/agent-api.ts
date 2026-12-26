@@ -102,7 +102,7 @@ export const agentTools: AgentTool[] = [
 		name: 'request_booking',
 		title: 'Request a visit',
 		description:
-			'Asks LessPane for a visit for your person. Call only after they saw the price, day and time and clearly said yes. LessPane then emails them; nothing is booked until they confirm there. Returns a booking_token for get_booking, reschedule_booking and cancel_booking.',
+			'Asks LessPane for a visit for your person. Call only after they saw the price, day and time and clearly said yes. LessPane then emails them; nothing is booked until they confirm there, unless they signed in, in which case the request goes straight in. Follow next_step. Returns a booking_token for get_booking, reschedule_booking and cancel_booking.',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -244,7 +244,7 @@ export const agentInstructions = () =>
 		'1. check_service_area for the ZIP. 2. get_quote, and never state a price you did not get from it.',
 		'3. Show your person the price, day and time window; book only after they clearly say yes.',
 		'4. request_booking with the quote_id, the day (and preferred_weekday, which catches date mistakes), their email and agent (your name).',
-		'Signing in is optional. If your person signs in (OAuth, approved from their email), list_my_bookings shows their bookings; a new visit still waits for their emailed confirmation.',
-		'5. Repeat the day to your person as day_text gives it, and tell them to confirm from the email LessPane sends, or nothing is booked.',
+		'Signing in is optional. If your person signs in (OAuth, approved from their email), list_my_bookings shows their bookings, and a new visit for that address goes straight in with no confirmation email to answer.',
+		'5. Repeat the day to your person as day_text gives it, and tell them what next_step says: not signed in, they must confirm from the email LessPane sends, or nothing is booked.',
 		...(business.showcase.enabled ? ['LessPane is currently a demo: bookings are not real and nobody will come to clean. Say so.'] : [])
 	].join('\n');

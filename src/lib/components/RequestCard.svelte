@@ -44,7 +44,7 @@
 			{:else if r.phone_checked_at}
 				· checked by phone
 			{:else if r.status === 'new'}
-				· confirmed by the customer; call to check
+				· {r.agent_verified && !r.history?.some((h) => h.what.startsWith('Confirmed the assistant')) ? 'no emailed confirmation (signed in)' : 'confirmed by the customer'}; call to check
 			{/if}
 		</p>
 	{:else if r.source === 'chat'}
