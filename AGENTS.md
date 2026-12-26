@@ -69,9 +69,9 @@ that theme's lessons.
   email address by a link sent to it, one hour, nothing stored but single-use marks. A signed-in agent books only
   for that address, and the customer's emailed confirmation stays.
 - The back-office assistant demo (`/owner/assistant`, `src/lib/server/ops/`, `/api/ops`, showcase only): Claude
-  runs a sandbox of made-up records through 23 tools; anything that reaches a customer goes through the approval
+  runs a sandbox of made-up records through 23 tools (Claude Opus 5.6, which needs 30-day data retention at Anthropic; a small model screens inbox text first); anything that reaches a customer goes through the approval
   queue, including review requests and public replies to reviews (the review link is `opsDemo.reviewUrl`, a sample). Prices only from `computeQuote`; outside text is untrusted. Run `npm run evals:ops` (real Claude, about
-  $0.25) when the prompt, tools or model change. Design: `docs/operations-demo.md`.
+  $0.85) when the prompt, tools or model change. Design: `docs/operations-demo.md`.
 - Every call to a model goes through `modelCallLine` (`src/lib/server/model-log.ts`): one log line with the trace
   id, outcome, tool names, tokens and time, never the words. A new model call must log one too. `/evals` shows the
   recorded eval results from `evals/results/`; `npm run evals:ops` rewrites `ops.json`, so commit it after a run.

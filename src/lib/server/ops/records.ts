@@ -95,6 +95,10 @@ export type AuditEvent = { id: string; at: string; actor: 'assistant' | 'owner' 
 
 export type Usage = { input_tokens: number; output_tokens: number; cache_read_tokens: number; cache_write_tokens: number; model_calls: number; cost_usd: number };
 
+/** What a run noticed about outside text: counts only, never the text. For watching whether injection attempts land. */
+export type Signals = { messages_read: number; screened: number; screen_flagged: number; triaged_suspicious: number; screen_cost_usd: number };
+export const emptySignals = (): Signals => ({ messages_read: 0, screened: 0, screen_flagged: 0, triaged_suspicious: 0, screen_cost_usd: 0 });
+
 export type Run = {
 	id: string;
 	started: string;
@@ -102,6 +106,7 @@ export type Run = {
 	task: string;
 	status: 'running' | 'done' | 'stopped' | 'declined' | 'error';
 	summary: string;
+	signals?: Signals;
 	tool_calls: number;
 	usage: Usage;
 	/** The id its model calls are logged under (model-log.ts). Missing on runs made before 0.13. */

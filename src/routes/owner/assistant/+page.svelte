@@ -345,7 +345,7 @@
 		<p class="meter muted small">
 			{#if briefing}Last run: {briefing.tool_calls} tool calls, {briefing.usage.model_calls} model calls, about ${briefing.usage.cost_usd.toFixed(2)}.
 			{:else if liveUsage}{liveUsage.model_calls} model calls so far.{/if}
-			This sandbox: ${sb.usage.cost_usd.toFixed(2)} in all. {view.limits.runs_left} of {view.limits.runs_per_visitor} runs left today · {view.model}
+			This sandbox: about ${sb.usage.cost_usd.toFixed(2)} in all, at list prices. {view.limits.runs_left} of {view.limits.runs_per_visitor} runs left today · {view.model}
 		</p>
 	</section>
 
@@ -512,7 +512,7 @@
 		<li>Three kinds of tools: reading records, private bookkeeping it can do itself, and proposals that wait for you.</li>
 		<li>It can't send, delete, refund or change a price. Every price comes from the same price list as the quote page.</li>
 		<li>Every finished visit gets the same review request, with nothing offered in return, and a reply to a review is only posted when you approve it.</li>
-		<li>Emails and voicemails are treated as untrusted. The sample inbox includes one that tries to give it orders.</li>
+		<li>Emails and voicemails are treated as untrusted, and a second model checks each one for attempts to give it orders. The sample inbox includes one that tries.</li>
 		<li>Each run stops after {data.caps.maxSteps} model calls, and each visitor gets {data.caps.runsPerVisitor} runs a day.</li>
 	</ul>
 </section>

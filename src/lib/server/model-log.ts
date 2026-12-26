@@ -9,7 +9,8 @@ import { randomBytes } from 'node:crypto';
 // or an IP address. The privacy page promises the chat is not saved, and a log line is a save.
 
 export type ModelCall = {
-	assistant: 'chat' | 'back-office';
+	/** `back-office-screen` is the small model that reads outside text first (ops/screen.ts). */
+	assistant: 'chat' | 'back-office' | 'back-office-screen';
 	model: string;
 	/** Ties the calls of one request together, and to the request's own log line in Cloud Logging. */
 	trace: string;

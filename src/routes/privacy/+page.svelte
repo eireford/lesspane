@@ -65,7 +65,9 @@
 		Nothing is sold or shared. A booking that is finished or cancelled is deleted, with your details, {retention.finishedMonths}
 		months after its visit day. To have it deleted sooner, email
 		<a href="mailto:{business.contactEmail}">{business.contactEmail}</a>: the owner deletes it from the owner page,
-		and the only trace left is a log line with the booking's number, not your name or address.
+		and the only trace left in the app is a log line with the booking's number, not your name or address. Backup
+		copies of the database, kept so that lost data can be put back, hold a deleted booking for up to
+		{retention.backupWeeks} more weeks and are then deleted too.
 	</p>
 </section>
 

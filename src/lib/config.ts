@@ -109,10 +109,15 @@ export const serviceAreaZips = new Set([
  * How long a finished request is kept. A request that is done or cancelled is deleted, with the customer's
  * details, this many months after its visit day (`src/lib/server/retention.ts`); open requests are never deleted
  * by age. Confirmed by Eire on 2026-12-24 ("deleting finished requests 24 months after the visit day is right").
- * The privacy page states the number from here.
+ * The privacy page states the numbers from here.
  */
 export const retention = {
 	finishedMonths: 24,
+	/**
+	 * How long a deleted request can still sit in a database backup: the longest backup schedule on the production
+	 * database (README, "Backups and restoring"). Change the schedule and this number together.
+	 */
+	backupWeeks: 14,
 	/** Most requests deleted in one pass, so a first run on an old database is spread over several. */
 	batch: 50
 };
@@ -146,7 +151,7 @@ export const assistant = {
  */
 export const opsDemo = {
 	/** Claude model; CLAUDE_MODEL overrides it. */
-	model: 'claude-opus-5-5',
+	model: 'claude-opus-5-6',
 	effort: 'medium' as 'low' | 'medium' | 'high',
 	/** Most model calls, output tokens per call, and seconds in one assistant run. */
 	maxSteps: 16,
@@ -167,7 +172,12 @@ export const opsDemo = {
 	/** Where customers leave a review. A SAMPLE link for the demo: the real one is the business's Google review link. */
 	reviewUrl: 'https://reviews.example.com/lesspane',
 	/** A review request goes out within this many days of the visit. ASSUMED for the demo. */
-	reviewRequestDays: 7
+	reviewRequestDays: 7,
+	/**
+	 * A small model reads each inbox message first and says whether it looks like an attempt to instruct the
+	 * assistant (src/lib/server/ops/screen.ts). A second layer: the assistant is told the verdict; nothing is blocked.
+	 */
+	screen: { enabled: true, model: 'claude-haiku-5-5', seconds: 15 }
 };
 
 // ---------- Outside AI agents ----------

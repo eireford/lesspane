@@ -111,6 +111,20 @@ export function allowedRedirect(uri: string): boolean {
 	return u.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
 }
 
+/**
+ * An app's name as it may be shown and emailed. No slashes, colons or at-signs, so no links or addresses; a dot only
+ * between a letter or digit and a space or the end ("Acme Inc."), so "win.example" cannot be read as a web address.
+ */
+export const cleanName = (raw: string) =>
+	raw
+		.normalize('NFKC')
+		.replace(/[^\p{L}\p{N} .,'&()+-]/gu, ' ')
+		.replace(/\.(?=\S)/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim()
+		.slice(0, MAX_NAME)
+		.trim();
+
 /** Registers a public client. The client id IS the registration, signed: there is no table of clients. */
 export function registerClient(body: unknown, now = Date.now()) {
 	const b = (body ?? {}) as Record<string, unknown>;
@@ -126,8 +140,9 @@ export function registerClient(body: unknown, now = Date.now()) {
 		throw new OAuthError('invalid_client_metadata', 'Only public clients are supported: token_endpoint_auth_method "none".');
 	}
 	// The name is the app's own claim. It is shown to the person as a claim, beside the address the code goes to.
-	// eslint-disable-next-line no-control-regex -- control characters are exactly what this strips from the name
-	const name = (typeof b.client_name === 'string' ? b.client_name : '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, MAX_NAME) || 'An unnamed app';
+	// It also goes into an email LessPane sends to whatever address was typed, so it must not be able to carry a
+	// link or an address of its own: letters, digits, spaces and a little punctuation, nothing else.
+	const name = cleanName(typeof b.client_name === 'string' ? b.client_name : '') || 'An unnamed app';
 	const client_id = sign('oauth-client', { n: name, r: uris, t: Math.floor(now / 1000) });
 	return {
 		client_id,
@@ -143,7 +158,8 @@ export function registerClient(body: unknown, now = Date.now()) {
 
 export function readClient(clientId: string): Client | null {
 	const c = verify<{ n: string; r: string[] }>('oauth-client', clientId, MAX_SIGNED);
-	return c && Array.isArray(c.r) ? { name: c.n, redirectUris: c.r } : null;
+	// Cleaned again on the way out: ids signed before the rule was tightened are still in apps' hands.
+	return c && Array.isArray(c.r) ? { name: cleanName(String(c.n ?? '')) || 'An unnamed app', redirectUris: c.r } : null;
 }
 
 // ---------- The authorization request ----------
