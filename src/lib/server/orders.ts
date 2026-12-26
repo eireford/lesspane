@@ -17,7 +17,7 @@ import { parseContact, parseHomeDetails, parseJob, parseWhen, todayIso, type Fie
 import { derivedManageToken, sign, verify } from './agent-secrets';
 import { limitReached } from './alerts.ts';
 import { syncEvent } from './calendar';
-import { notifyAgentRequest, notifyCustomerChange, notifyOwnerOfDecline, notifyOwnerOfRequest } from './email';
+import { notifyAgentRequest, notifyCustomerChange, notifyNewRequest, notifyOwnerOfDecline, notifyOwnerOfRequest } from './email';
 import {
 	getRequestByConfirmToken,
 	listRequestsByIdempotencyKey,
@@ -293,6 +293,9 @@ export async function listMyBookings(ctx: AgentContext, now = new Date()) {
 
 /**
  * An agent asks for a visit for its customer. Saved as `awaiting_customer`; the customer gets an email to confirm it.
+ * A signed-in agent (`ctx.verified`) skips that wait: its person already proved the address and approved the app from
+ * an emailed link (oauth.ts), so the request is saved as `new`, like one made on the website, and the customer gets
+ * the usual email with their private link. Eire's decision, 2026-12-26; everyone not signed in still confirms.
  * A repeated call with the same `request_id` returns the same booking instead of making a second one.
  */
 export async function requestBooking(input: Input, ctx: AgentContext, now = new Date()) {
@@ -356,7 +359,8 @@ export async function requestBooking(input: Input, ctx: AgentContext, now = new 
 
 	const id = randomUUID();
 	const manageToken = derivedManageToken(id);
-	const confirmToken = newToken();
+	const signedIn = Boolean(ctx.verified);
+	const confirmToken = signedIn ? '' : newToken();
 	const { record } = await saveRequest(
 		{
 			address: home.value.address,
@@ -372,25 +376,32 @@ export async function requestBooking(input: Input, ctx: AgentContext, now = new 
 			phone: contact.value.phone,
 			email: contact.value.email,
 			notes: contact.value.notes,
-			status: 'awaiting_customer',
+			status: signedIn ? 'new' : 'awaiting_customer',
 			source: 'agent',
 			agent_name: agentName,
 			agent_client: ctx.client.slice(0, 200),
 			...(ctx.verified && { agent_verified: true }),
-			confirm_hash: hashToken(confirmToken),
+			...(!signedIn && { confirm_hash: hashToken(confirmToken) }),
 			quote_hash: quoteHash,
 			...(requestId && { idempotency_key: requestId })
 		},
 		{ id, manageToken }
 	);
-	await notifyAgentRequest(record, ctx.origin, confirmToken, manageToken);
+	if (signedIn) {
+		await notifyNewRequest(record, ctx.origin, manageToken);
+		await keepCalendar(record, ctx.origin);
+	} else {
+		await notifyAgentRequest(record, ctx.origin, confirmToken, manageToken);
+	}
 	return { ...view(record, ctx.origin, manageToken), repeated: false, next_step: nextStep(record) };
 }
 
 function nextStep(r: QuoteRequest) {
 	return r.status === 'awaiting_customer'
 		? `Tell your person: LessPane emailed ${r.email}; they must tap Confirm in that email within ${agents.confirmHours} hours, or the request lapses. Nothing is booked until then.`
-		: STATUS_TEXT[r.status];
+		: r.status === 'new' && r.agent_verified
+			? `Tell your person: the request is in, with no confirmation email to answer because they signed in. LessPane emailed ${r.email} a private link to change or cancel it, and will confirm the exact time, usually within one business day.`
+			: STATUS_TEXT[r.status];
 }
 
 async function byToken(token: string, now: Date) {

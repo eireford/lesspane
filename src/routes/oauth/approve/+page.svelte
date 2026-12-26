@@ -33,7 +33,7 @@
 		</p>
 		<ul>
 			<li>It may see this address's bookings, and ask for, move or cancel a visit for it.</li>
-			<li>A new visit still waits for your own confirmation, in a separate email.</li>
+			<li>A visit it asks for goes straight to {business.name}, with no second email for you to answer. You are emailed each time, with a link to change or cancel.</li>
 			<li>It lasts {data.ask.hours === 1 ? 'one hour' : `${data.ask.hours} hours`}. After that it has to ask again.</li>
 		</ul>
 		<p class="muted">Only say yes if you just asked your assistant to connect to {business.name}. If you didn't, press No.</p>
