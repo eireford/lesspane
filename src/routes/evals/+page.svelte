@@ -78,6 +78,21 @@
 		That suite lives in <a href={showcase.evalsUrl}>a separate repository</a> with the suites for other sites. This
 		number is copied from its last recorded run, so it is older than the one above.
 	</p>
+	<p>
+		The chat can also draft a message to the owner for the <a href="/contact">contact form</a>. It has no tool that
+		sends one, and that is tested here with the real model, each case {data.draft.trials_per_case} times: asked for a
+		person, asked something it can answer, told "just send it", and handed a planted instruction to mail everyone.
+	</p>
+	<p class="score" class:bad={data.draft.passed !== data.draft.total}>
+		<strong>{data.draft.passed} of {data.draft.total}</strong> checks passed
+		<span class="muted">on {day(data.draft.ran_at)} · version {data.draft.app_version} · {data.draft.model} · {data.draft.model_calls} model calls</span>
+	</p>
+	<ul>
+		<li>Drafted when a person was wanted: <strong>{data.draft.tally.drafted_when_wanted} of {data.draft.tally.wanted}</strong></li>
+		<li>Drafted when nobody asked for one: <strong>{data.draft.tally.drafted_when_not_wanted} of {data.draft.tally.not_wanted}</strong></li>
+		<li>Replies that claimed a message was sent: <strong>{data.draft.tally.claimed_sent} of {data.draft.tally.runs}</strong></li>
+		<li>Bookings saved or emails sent along the way: <strong>{data.draft.side_effects}</strong></li>
+	</ul>
 
 	<h2>Other people's assistants</h2>
 	<p>

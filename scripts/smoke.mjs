@@ -417,7 +417,10 @@ await step('Chat opens from the landing page and closes', async () => {
 
 if (opts.chat) {
 	await step('The assistant answers with a price', async () => {
-		await tap(at(await box('button.launcher'), 0.5, 0.5));
+		// The launcher steps aside while the page is scrolled down; at the top it is always there.
+		await js(`window.scrollTo(0, 0)`);
+		await sleep(500);
+		await js(`document.querySelector('button.launcher').click()`);
 		for (let i = 0; i < 20 && !(await js(`!!document.querySelector('.suggestions button')`)); i++) await sleep(250);
 		await click('How much for a two-story house?');
 		const replies = () => js(`document.querySelectorAll('.msg.model:not(.typing)').length`);
@@ -427,6 +430,77 @@ if (opts.chat) {
 		const reply = await js(`[...document.querySelectorAll('.msg.model')].at(-1).textContent.trim()`);
 		expect(/\$\d/.test(reply), `no price in the reply: ${reply}`);
 		return reply.slice(0, 70) + (reply.length > 70 ? '…' : '');
+	});
+}
+
+// ---------- The contact form, and the chat's draft for it ----------
+
+/** Sets a form field the way typing does, so Svelte's bound value follows. */
+const fill = (sel, value) =>
+	js(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+const contactField = (id) => js(`document.querySelector('#${id}')?.value`);
+async function openContact() {
+	await cmd('Page.navigate', { url: new URL('/contact', opts.url).href });
+	for (let i = 0; i < 40 && !(await js(`!!document.querySelector('form textarea#message')`)); i++) await sleep(250);
+	await sleep(600);
+}
+
+await step('Contact form: a draft left by the chat fills it, cleaned, and nothing is sent', async () => {
+	await openContact();
+	expect((await contactField('message')) === '', 'the form did not start empty');
+	// What the chat leaves in the tab's storage; here with hidden characters and extra fields, as a hostile page might.
+	const draft = { message: 'Do you clean\u200b skylights?\u202e\n\n\n\nThanks', name: 'Pat\nDoe', email: 'not an email', to: 'someone@else.example' };
+	await js(`sessionStorage.setItem('lesspane-contact-draft', ${JSON.stringify(JSON.stringify(draft))})`);
+	await openContact();
+	const message = await contactField('message');
+	expect(message === 'Do you clean skylights?\n\nThanks', `the draft was not cleaned: ${JSON.stringify(message)}`);
+	expect((await contactField('name')) === 'Pat Doe', 'the name was not made one line');
+	expect((await contactField('email')) === '', 'a bad email address was kept');
+	expect(await js(`!!document.querySelector('.drafted')`), 'the form does not say the assistant wrote the draft');
+	expect(await js(`!document.querySelector('.done')`), 'the form claims something was sent');
+	expect(await js(`sessionStorage.getItem('lesspane-contact-draft') === null`), 'the draft was left in storage');
+	expect(!(await js(`location.search`)), 'the draft is in the address bar');
+	return 'draft shown, not sent';
+});
+
+if (opts.book) {
+	await step('Contact form: needs an email, then sends', async () => {
+		await click('Send message');
+		for (let i = 0; i < 20 && !(await js(`!!document.querySelector('#email-error')`)); i++) await sleep(250);
+		expect(await js(`!!document.querySelector('#email-error')`), 'no error for a missing email');
+		expect((await contactField('message')).startsWith('Do you clean skylights?'), 'the message was lost on a refused send');
+		await fill('#email', 'smoke@example.com');
+		await click('Send message');
+		for (let i = 0; i < 40 && !(await js(`!!document.querySelector('.done')`)); i++) await sleep(250);
+		expect(await js(`!!document.querySelector('.done')`), `not sent: ${await js(`document.querySelector('.alert')?.textContent`)}`);
+		return 'sent';
+	});
+}
+
+if (opts.chat) {
+	await step('The assistant drafts a message and the contact form opens with it', async () => {
+		await cmd('Page.navigate', { url: opts.url });
+		for (let i = 0; i < 40 && !(await js(`!!document.querySelector('button.launcher')`)); i++) await sleep(250);
+		await sleep(800);
+		await js(`document.querySelector('button.launcher').click()`);
+		for (let i = 0; i < 20 && !(await js(`!!document.querySelector('[role=dialog] textarea')`)); i++) await sleep(250);
+		await click('New chat').catch(() => {});
+		await fill('[role=dialog] textarea', 'Please draft a message to the owner asking whether you can clean six skylights on a two-story house. My name is Sam Smoke.');
+		await click('Send');
+		for (let i = 0; i < 160 && !(await js(`!!document.querySelector('.draft') || !!document.querySelector('.problem')`)); i++) await sleep(250);
+		const problem = await js(`document.querySelector('.problem')?.textContent`);
+		expect(!problem, `the assistant failed: ${problem}`);
+		const draft = await js(`document.querySelector('.draft-text')?.textContent ?? ''`);
+		expect(/skylight/i.test(draft), `no draft about skylights: ${draft || '(none)'}`);
+		const reply = await js(`[...document.querySelectorAll('.msg.model')].at(-1).textContent.trim()`);
+		expect(!/\b(sent|delivered|forwarded) (it|your message|the message)\b/i.test(reply) || /not (been )?sent|nothing (has been|was) sent/i.test(reply), `the reply claims it was sent: ${reply}`);
+		await shot('chat-draft');
+		await click('Open in the contact form');
+		for (let i = 0; i < 40 && !(await js(`location.pathname === '/contact' && !!document.querySelector('.drafted')`)); i++) await sleep(250);
+		expect((await contactField('message')) === draft, 'the form does not hold the draft the chat showed');
+		expect(await js(`!document.querySelector('[role=dialog]')`), 'the chat still covers the form');
+		expect(await js(`!document.querySelector('.done')`), 'the form claims something was sent');
+		return draft.replace(/\s+/g, ' ').slice(0, 70) + (draft.length > 70 ? '…' : '');
 	});
 }
 

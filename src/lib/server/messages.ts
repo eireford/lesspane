@@ -269,3 +269,23 @@ export function ownerLimitReached(
 	};
 }
 
+
+/**
+ * A message from the contact form, to the owner. Replying answers the person who wrote. The name and message were
+ * cleaned by `parseContactMessage` (one line; plain text), and the address has no spaces, so none of them can add
+ * a header to the email.
+ */
+export function ownerContactMessage(m: { name: string; email: string; message: string }, ownerEmail: string, origin: string): Email {
+	return {
+		to: ownerEmail,
+		replyTo: m.email,
+		subject: `Message from ${m.name || m.email}`,
+		text: [
+			`Sent through the contact form at ${origin}/contact. Reply to this email to answer.`,
+			'',
+			`From: ${[m.name, m.email].filter(Boolean).join(' · ')}`,
+			'',
+			m.message
+		].join('\n')
+	};
+}

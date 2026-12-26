@@ -3,7 +3,8 @@
 	import { business, retention } from '#lib/config.ts';
 
 	// What LessPane collects. Keep it true to the code: the booking form and store (src/lib/server/store.ts), email
-	// and calendar (email.ts, calendar.ts), the chat (ChatPanel.svelte keeps it in sessionStorage; chat.ts), and the
+	// and calendar (email.ts, calendar.ts), the chat (ChatPanel.svelte keeps it in sessionStorage; chat.ts), the
+	// contact form (routes/contact; emailed, not stored), and the
 	// /admin session cookie. If showcase mode is turned off for a real business, rewrite this with the owner first.
 	const showcase = business.showcase;
 </script>
@@ -51,7 +52,20 @@
 		alone and cut to one line, so the builder can follow up. The answer never is, and the log is kept for about
 		30 days. If the chat books a visit for you, the booking is saved as above. For each
 		answer the log also notes that the model was called: how long it took, how many tokens it used and the names of
-		the tools it used (price, ZIP check, booking), never the words.
+		the tools it used (price, ZIP check, booking, message draft), never the words.
+	</p>
+
+	<p>
+		If you ask, the chat can draft a message to the owner. The draft is passed to the contact form inside your
+		browser tab. The chat cannot send it: nothing goes anywhere until you press Send on that form.
+	</p>
+
+	<h2>The contact form</h2>
+	<p>
+		Your email address, your name if you give it, and your message are sent to the owner by email, so the owner
+		can answer you. They are not saved in the site's database. The log notes that a message was sent, not who wrote
+		it or what it said; if the email cannot be sent, the message itself is written to the log so it isn't lost, and
+		the log is kept for about 30 days.
 	</p>
 
 	<h2>Server logs and cookies</h2>

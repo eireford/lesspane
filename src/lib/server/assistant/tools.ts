@@ -1,4 +1,5 @@
-import { business, pricing, serviceAreaZips, serviceLabels, timeWindowLabels, type AddOnKey } from '#lib/config.ts';
+import { business, contactForm, pricing, serviceAreaZips, serviceLabels, timeWindowLabels, type AddOnKey } from '#lib/config.ts';
+import { cleanDraft, type ContactDraft } from '#lib/contact-message.ts';
 import { computeQuote, formatUsd } from '#lib/pricing.ts';
 import { notifyNewRequest } from '#lib/server/email.ts';
 import { syncEvent } from '#lib/server/calendar.ts';
@@ -63,11 +64,26 @@ export const toolDeclarations = [
 			},
 			required: ['windows', 'stories', 'service', 'preferred_date', 'preferred_window', 'email']
 		}
+	},
+	{
+		name: 'draft_message',
+		description:
+			`Drafts a message from the customer to LessPane's owner and puts it in the website's contact form for the customer to read, change and send. It sends nothing. Use it when the customer wants to reach a person, or asks for something you cannot answer or do (a special job, a complaint, a question about an existing booking). Write the message in the customer's own voice ("I ..."), using only what they told you.`,
+		parametersJsonSchema: {
+			type: 'object',
+			properties: {
+				message: { type: 'string', description: `The message, plain text, at most ${contactForm.maxMessageChars} characters. No greeting to the customer and no price or promise from LessPane.` },
+				name: { type: 'string', description: 'Customer name, only if they gave it.' },
+				email: { type: 'string', description: 'Customer email, only if they gave it.' }
+			},
+			required: ['message']
+		}
 	}
 ];
 
 type Args = Record<string, unknown>;
-export type ToolContext = { origin: string; booked: boolean };
+/** `draft` is the contact-form draft made in this reply, if any; the chat endpoint hands it to the browser. */
+export type ToolContext = { origin: string; booked: boolean; draft?: ContactDraft };
 
 const text = (v: unknown) => (v === undefined || v === null ? '' : String(v));
 
@@ -157,6 +173,23 @@ async function book(args: Args, ctx: ToolContext) {
 	};
 }
 
+/**
+ * Keeps a draft for the contact form. It only fills a form: this tool cannot send, save or email anything, so
+ * whatever a customer's message talks the model into, the worst result is words in a box the customer then reads.
+ * A second draft in the same reply replaces the first.
+ */
+function draftMessage(args: Args, ctx: ToolContext) {
+	const draft = cleanDraft({ message: args.message, name: args.name, email: args.email });
+	if (!draft) return { ok: false, error: 'The message is empty. Write what the customer wants to say.' };
+	ctx.draft = draft;
+	return {
+		ok: true,
+		sent: false,
+		next: 'The draft is waiting below your reply, with a button that opens it in the contact form. Tell the customer in one or two sentences that you drafted it, that nothing has been sent, and that they can read it, change it and send it there. Do not repeat the whole message.',
+		contact_form: `${ctx.origin}/contact`
+	};
+}
+
 /** Runs one tool call; unknown tools and bad arguments come back as errors the model can explain. */
 export async function runTool(name: string | undefined, args: Args = {}, ctx: ToolContext): Promise<Record<string, unknown>> {
 	switch (name) {
@@ -166,6 +199,8 @@ export async function runTool(name: string | undefined, args: Args = {}, ctx: To
 			return checkZip(args);
 		case 'book_appointment':
 			return book(args, ctx);
+		case 'draft_message':
+			return draftMessage(args, ctx);
 		default:
 			return { ok: false, error: `Unknown tool ${name}.` };
 	}

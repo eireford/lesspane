@@ -1,13 +1,13 @@
 import { json } from '@sveltejs/kit';
 import { assistant, business } from '#lib/config.ts';
-import { AssistantError, answer, type ChatMessage } from '#lib/server/assistant/chat.ts';
+import { AssistantError, turn, type ChatMessage } from '#lib/server/assistant/chat.ts';
 import { logChatLead } from '#lib/server/assistant/leads.ts';
 import { chatLimits as limits, clientIp } from '#lib/server/assistant/limits.ts';
 import { limitReached } from '#lib/server/alerts.ts';
 import { traceId } from '#lib/server/model-log.ts';
 import type { RequestHandler } from './$types';
 
-// POST /api/chat {messages: [{role: "user" | "model", text}]} → 200 {reply} | 4xx/5xx {error}.
+// POST /api/chat {messages: [{role: "user" | "model", text}]} → 200 {reply, draft?} | 4xx/5xx {error}.
 // Errors are never passed off as replies (see ../docs/conventions.md in the job-search hub).
 
 /** Model replies run longer than visitor messages; this only stops absurd payloads. */
@@ -62,8 +62,10 @@ export const POST: RequestHandler = async ({ request, url, getClientAddress }) =
 	// gets it back, so "the chat said something odd at 3pm" can be matched to what the model was asked to do.
 	const trace = traceId(request);
 	try {
-		const reply = await answer(messages, { origin: url.origin, allowModelCall: () => limits.allowModelCall(), trace });
-		return json({ reply, trace }, { headers: { 'cache-control': 'no-store', 'x-trace-id': trace } });
+		// `draft` is a message for the contact form that the assistant wrote this turn; the browser offers to open it
+		// there. Nothing was sent.
+		const { reply, draft } = await turn(messages, { origin: url.origin, allowModelCall: () => limits.allowModelCall(), trace });
+		return json({ reply, trace, ...(draft && { draft }) }, { headers: { 'cache-control': 'no-store', 'x-trace-id': trace } });
 	} catch (e) {
 		if (!(e instanceof AssistantError)) throw e;
 		if (e.reason === 'daily_limit') await limitReached('chat-daily');

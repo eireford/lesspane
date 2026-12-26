@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { agents, assistant, business, opsDemo } from '#lib/config.ts';
 import chat from '../../../evals/results/chat.json';
+import draft from '../../../evals/results/draft.json';
 import ops from '../../../evals/results/ops.json';
 import type { PageServerLoad } from './$types';
 
@@ -11,6 +12,7 @@ export const load: PageServerLoad = () => {
 	return {
 		ops,
 		chat,
+		draft,
 		limits: {
 			chatPerMinute: assistant.requestsPerMinute,
 			chatPerDay: assistant.dailyModelCalls,
