@@ -29,7 +29,7 @@ substitutions:
 
 steps:
   - id: test
-    name: node:22-slim
+    name: node:26-slim
     entrypoint: bash
     # The audit gate counts devDependencies too: SvelteKit and Vite are bundled into the server build.
     args: ['-c', 'npm ci --no-audit --no-fund && npm audit --audit-level=high && npm run lint && npm run check && npm test']
@@ -94,7 +94,7 @@ steps:
   # and the MCP server agree on a price (scripts/deploy-check.mjs; read-only, it never books). A failure fails the
   # build, so a bad staging deploy is seen before anyone tags it.
   - id: deploy-check
-    name: node:22-slim
+    name: node:26-slim
     entrypoint: node
     args: ['scripts/deploy-check.mjs', 'https://${_SERVICE}-${PROJECT_NUMBER}.${_REGION}.run.app', '--env', '${_APP_ENV}', '--wait', '120']
 
