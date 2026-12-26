@@ -26,12 +26,18 @@ There are still no customer accounts and no passwords. Identity is what it alrea
 | --- | --- | --- |
 | Quote, check a ZIP, ask for a visit | Yes | Yes |
 | Whose email a visit can be asked for | Any | Only the signed-in address (`email_mismatch` otherwise) |
-| The customer confirms a new visit by email | Yes | **Yes, still** |
+| The customer confirms a new visit by email | Yes | **No** (since 0.16.0): the request goes straight to the owner as `new` |
+| The customer is emailed a private link to change or cancel | After confirming | At once |
 | `list_my_bookings` | 401 | That address's bookings |
 | The owner's card | "AI agent" | "AI agent · signed in by the customer" |
 
-Keeping the emailed confirmation for a signed-in agent is the cautious choice. The plan
-(`agent-ordering-plan.md`, section 4) allows sign-in to replace it; that is Eire's decision, not made here.
+Eire decided on 2026-12-26: "Let a signed-in agent skip the emailed confirmation; keep it for everyone who isn't
+signed in." The reasoning: signing in already is an emailed approval. The person opened a link sent to that address,
+in the browser that asked, and pressed Allow for that app, within the last hour. Asking them to answer a second
+email proves nothing more. What stays: the booking can only be for the signed-in address; the customer gets the
+usual email with their private link and a line on how to undo it; the owner's alert says no confirmation was asked
+for and still says to call; the limit on open requests per address applies; an anonymous agent, or one with a bad
+token (refused outright), never skips.
 
 ## Design choices
 

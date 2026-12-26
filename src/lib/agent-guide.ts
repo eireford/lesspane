@@ -22,7 +22,7 @@ export function agentGuide(origin: string) {
 			'Get a price with get_quote: a package (cottage, family, large) or the number of windows and floors, outside only or inside and outside, and any extras. Never state a price you did not get from it.',
 			`Show your person the price, what is included, the day and the time window (${timeWindowLabels.morning} or ${timeWindowLabels.afternoon}), and ask them to approve. Do not book without a clear yes.`,
 			'Call request_booking with the quote_id, the day and window, the weekday they asked for (preferred_weekday: a date on another day is refused), their email (required), any name, phone and address they gave, agent (which assistant you are) and approved_by_customer: true. Send a request_id so a retry cannot book twice.',
-			`Tell your person: they must confirm from the email ${business.name} sends within ${agents.confirmHours} hours, or the request lapses. After that, ${business.name} confirms the exact time, usually within one business day.`
+			`Tell your person: they must confirm from the email ${business.name} sends within ${agents.confirmHours} hours, or the request lapses (a signed-in assistant's request needs no such email: next_step says which applies). After that, ${business.name} confirms the exact time, usually within one business day.`
 		],
 		packages: PACKAGES.map((p) => {
 			const windows = totalWindows(p.layout);

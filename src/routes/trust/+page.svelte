@@ -64,7 +64,7 @@
 						who approves it from a link emailed to them, for one hour
 					</td>
 					<td>That one booking, without the contact details. Signed in: that person's bookings</td>
-					<td>Ask for a visit, move it or cancel it. A request counts only after the customer confirms it from an email the assistant never sees</td>
+					<td>Ask for a visit, move it or cancel it. A request counts only after the customer confirms it from an email the assistant never sees, unless the customer signed the assistant in</td>
 				</tr>
 			</tbody>
 		</table>
@@ -123,8 +123,9 @@
 		<dd>
 			They order through the same pricing and the same checks as the website. They never send a price: they get a
 			signed quote and the server prices the job again. An unconfirmed request lapses after {data.confirmHours} hours.
-			An assistant that signs in may act for that one email address only, and its bookings still wait for the
-			customer's own confirmation.
+			An assistant that signs in may act for that one email address only. Because the customer approved it from a
+			link emailed to that address, its requests go in without a second confirmation email; the customer still gets
+			an email with a link to change or cancel.
 		</dd>
 	</dl>
 

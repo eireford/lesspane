@@ -172,7 +172,9 @@ The operations (`src/lib/server/agent-api.ts`, run by `src/lib/server/orders.ts`
   `awaiting_customer`: no calendar event, no owner alert. The customer gets a "Please confirm" email naming the
   assistant, with a confirm link the agent never sees (`/confirm/<token>`; its buttons post, so email scanners
   can't confirm it). Confirmed, it becomes `new` and the owner hears about it as usual, flagged as an AI agent's
-  request with a reminder to phone. Unconfirmed, it lapses after 48 hours.
+  request with a reminder to phone. Unconfirmed, it lapses after 48 hours. One exception: an agent whose person
+  signed it in (below) has already been approved from that inbox, so its request is saved as `new` at once, with
+  the usual email and private link to the customer and an owner alert that says no confirmation was asked for.
 - **The owner page** shows where every request came from (website, chat, or the agent's name), dims requests
   awaiting the customer, and has a **Checked by phone** box for agent requests.
 - **Dates:** agents can miscount days (the evals caught "next Tuesday" booked on a Wednesday). An optional

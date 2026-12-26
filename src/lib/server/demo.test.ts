@@ -62,6 +62,23 @@ describe('email messages', () => {
 		expect(alert.text).toContain('Notes (written by the agent)');
 	});
 
+	it('for a signed-in agent: the customer hears which assistant asked and how to undo it; the owner hears no confirmation was asked for', () => {
+		const signedIn = { ...byAgent, status: 'new' as const, agent_verified: true, confirm_hash: undefined };
+		const m = customerConfirmation(signedIn, 'https://lesspane.com', 'tok');
+		expect(m.text).toContain('Your AI assistant (Claude, Anthropic), which you signed in from this address');
+		expect(m.text).toContain('https://lesspane.com/manage/tok');
+		expect(m.text).toContain("Didn't ask for this?");
+		expect(m.text).not.toContain('/confirm/');
+		const alert = ownerAlert(signedIn, 'https://lesspane.com', 'owner@example.com');
+		expect(alert.text).toContain('No confirmation email was asked for');
+		expect(alert.text).toContain('to check before confirming');
+		// One that the customer confirmed by email keeps the old sentence, signed in or not.
+		const confirmed = ownerAlert({ ...signedIn, confirm_hash: 'h' }, 'https://lesspane.com', 'owner@example.com');
+		expect(confirmed.text).toContain('who confirmed it from their email');
+		// A website request says nothing about assistants.
+		expect(customerConfirmation(r, 'https://lesspane.com', 'tok').text).not.toContain('assistant');
+	});
+
 	it('ask the customer to confirm an agent’s request, with both links', () => {
 		const m = agentRequestCheck(byAgent, 'https://lesspane.com', 'C'.repeat(32), 'M'.repeat(32));
 		expect(m.subject).toMatch(/^Please confirm: /);

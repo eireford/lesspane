@@ -246,6 +246,9 @@ const TOKEN = /^[A-Za-z0-9_-]{32}$/;
 
 /** The first line of a request's history, from where it came from. */
 function firstLine(input: NewQuoteRequest): Change {
+	if (input.source === 'agent' && input.status === 'new') {
+		return { by: 'agent', who: input.agent_name, what: 'Requested for the customer, who signed the assistant in from this address; no emailed confirmation needed' };
+	}
 	if (input.source === 'agent') return { by: 'agent', who: input.agent_name, what: 'Requested for the customer; waiting for the customer to confirm' };
 	if (input.source === 'chat') return { by: 'customer', what: 'Requested through the site\'s chat' };
 	return { by: 'customer', what: 'Requested on the website' };

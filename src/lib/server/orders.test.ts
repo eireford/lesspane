@@ -30,10 +30,13 @@ vi.mock('./store', async () => {
 	};
 });
 
-const sent = { agentRequest: [] as { confirmToken: string; manageToken: string }[], owner: [] as string[], declined: [] as string[], change: [] as { change: string; tellOwner: boolean }[] };
+const sent = { agentRequest: [] as { confirmToken: string; manageToken: string }[], newRequest: [] as { id: string; manageToken: string }[], owner: [] as string[], declined: [] as string[], change: [] as { change: string; tellOwner: boolean }[] };
 vi.mock('./email', () => ({
 	notifyAgentRequest: async (_r: QuoteRequest, _o: string, confirmToken: string, manageToken: string) => {
 		sent.agentRequest.push({ confirmToken, manageToken });
+	},
+	notifyNewRequest: async (r: QuoteRequest, _o: string, manageToken: string) => {
+		sent.newRequest.push({ id: r.id, manageToken });
 	},
 	notifyOwnerOfDecline: async (r: QuoteRequest) => {
 		sent.declined.push(r.id);
@@ -82,7 +85,7 @@ const refusal = async (p: Promise<unknown>) => {
 
 beforeEach(() => {
 	rows.length = 0;
-	sent.agentRequest.length = sent.owner.length = sent.declined.length = sent.change.length = 0;
+	sent.agentRequest.length = sent.newRequest.length = sent.owner.length = sent.declined.length = sent.change.length = 0;
 	synced.length = 0;
 });
 
@@ -337,14 +340,56 @@ describe('an agent whose person signed in (OAuth)', () => {
 		});
 	const verified = { ...ctx, verified: { email: 'pat@example.com', client: 'Test Assistant' } };
 
-	it('books for the signed-in address, with or without sending it, and the request still waits for the customer', async () => {
+	it('books for the signed-in address, with or without sending it, and skips the emailed confirmation', async () => {
 		const { email: _e, ...noEmail } = booking();
 		const made = await orders.requestBooking(noEmail, verified);
-		expect(made.status).toBe('awaiting_customer');
-		expect(rows[0]).toMatchObject({ email: 'pat@example.com', agent_verified: true, status: 'awaiting_customer' });
-		expect(sent.agentRequest).toHaveLength(1);
+		expect(made.status).toBe('new');
+		expect(made).not.toHaveProperty('confirm_by');
+		expect(made.next_step).toContain('no confirmation email to answer');
+		expect(rows[0]).toMatchObject({ email: 'pat@example.com', agent_verified: true, status: 'new', source: 'agent' });
+		// No confirm link exists for it, so nothing can "confirm" or "decline" it later.
+		expect(rows[0].confirm_hash).toBeUndefined();
+		expect(sent.agentRequest).toHaveLength(0);
+		// The customer and the owner hear at once, with the same private link the agent got, and the calendar follows.
+		expect(sent.newRequest).toEqual([{ id: rows[0].id, manageToken: made.booking_token }]);
+		expect(synced).toEqual([`${rows[0].id}:new`]);
 		await orders.requestBooking(booking({ email: 'Pat@Example.com' }), verified);
 		expect(rows).toHaveLength(2);
+	});
+
+	it('everyone who is not signed in still waits for the emailed confirmation', async () => {
+		const made = await orders.requestBooking(booking(), ctx);
+		expect(made.status).toBe('awaiting_customer');
+		expect(rows[0].confirm_hash).toBeTruthy();
+		expect(sent.agentRequest).toHaveLength(1);
+		expect(sent.newRequest).toEqual([]);
+		expect(synced).toEqual([]);
+	});
+
+	it('a signed-in retry with the same request_id books once and tells the customer once', async () => {
+		const b = booking({ request_id: 'retry-abcdefgh' });
+		const first = await orders.requestBooking(b, verified);
+		const again = await orders.requestBooking(b, verified);
+		expect(again).toMatchObject({ repeated: true, status: 'new', booking_token: first.booking_token });
+		expect(rows).toHaveLength(1);
+		expect(sent.newRequest).toHaveLength(1);
+	});
+
+	it('signing in does not lift the limit on open requests for one address', async () => {
+		const { agents } = await import('#lib/config.ts');
+		for (let i = 0; i < agents.openRequestsPerEmail; i++) await orders.requestBooking(booking(), verified);
+		expect(await refusal(orders.requestBooking(booking(), verified))).toMatchObject({ status: 429, code: 'too_many_open_requests' });
+	});
+
+	it('over MCP: a real token books straight in; the same call without one waits', async () => {
+		const args = (extra = {}) => ({ id: 9, method: 'tools/call', params: { name: 'request_booking', arguments: { ...booking(), ...extra } } });
+		const signed = (await (await signedRpc(await tokenFor('pat@example.com'), args())).json()).result.structuredContent;
+		expect(signed.status).toBe('new');
+		const anonymous = (await (await rpc(args())).json()).result.structuredContent;
+		expect(anonymous.status).toBe('awaiting_customer');
+		const wrong = await (await signedRpc(await tokenFor('pat@example.com'), args({ email: 'else@example.com' }))).json();
+		expect(JSON.stringify(wrong)).toContain('email_mismatch');
+		expect(rows.map((r) => r.status)).toEqual(['new', 'awaiting_customer']);
 	});
 
 	it('refuses to book for any other address', async () => {
@@ -364,7 +409,7 @@ describe('an agent whose person signed in (OAuth)', () => {
 		const list = await orders.listMyBookings(verified);
 		expect(list.email).toBe('pat@example.com');
 		expect(list.bookings).toHaveLength(2);
-		expect(list.bookings[0]).toMatchObject({ booking_token: mine.booking_token, status: 'awaiting_customer' });
+		expect(list.bookings[0]).toMatchObject({ booking_token: mine.booking_token, status: 'new' });
 		expect(list.bookings[1]).toMatchObject({ booking_token: null, status: 'confirmed' });
 		expect(list.bookings[1]).not.toHaveProperty('manage_url');
 		expect(JSON.stringify(list)).not.toContain('other@example.com');

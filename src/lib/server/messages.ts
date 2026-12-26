@@ -32,7 +32,9 @@ export function customerConfirmation(r: QuoteRequest, origin: string, manageToke
 		text: [
 			greeting(r),
 			'',
-			"Thanks for requesting a window cleaning. Here's what you asked for:",
+			r.source === 'agent'
+				? `Your AI assistant (${r.agent_name || "it didn't give a name"}), which you signed in from this address, asked LessPane to clean your windows. Here's what it asked for:`
+				: "Thanks for requesting a window cleaning. Here's what you asked for:",
 			'',
 			summary(r),
 			'',
@@ -46,6 +48,7 @@ export function customerConfirmation(r: QuoteRequest, origin: string, manageToke
 			manageLink(origin, manageToken),
 			'',
 			'Keep this email: anyone with the link can change your booking.',
+			...(r.source === 'agent' ? ['', `Didn't ask for this? Cancel it with the link, or email ${business.contactEmail}.`] : []),
 			'',
 			'LessPane'
 		].join('\n')
@@ -65,7 +68,9 @@ export function ownerAlert(r: QuoteRequest, origin: string, ownerEmail: string):
 		text: [
 			...(byAgent
 				? [
-						`Booked by an AI agent (${r.agent_name || 'unnamed'}) for this customer, who confirmed it from their email.`,
+						r.agent_verified && !r.confirm_hash
+							? `Booked by an AI agent (${r.agent_name || 'unnamed'}) that this customer signed in from their email address. No confirmation email was asked for.`
+							: `Booked by an AI agent (${r.agent_name || 'unnamed'}) for this customer, who confirmed it from their email.`,
 						r.phone ? `Call ${r.phone} to check before confirming.` : 'No phone number given: email them to check before confirming.',
 						''
 					]
@@ -120,7 +125,7 @@ export function agentSignIn(to: string, link: string, app: string, host: string,
 		text: [
 			'Hi there,',
 			'',
-			`An app that calls itself "${app}" asked to see and manage LessPane bookings for this email address. Its answer goes to ${host}.`,
+			`An app that calls itself "${app}" asked to see, make and manage LessPane bookings for this email address, with no further confirmation email for each one. Its answer goes to ${host}.`,
 			'',
 			`If you just asked your assistant to connect to LessPane, open this link in the same browser and press Allow (${minutes} minutes, then it lapses):`,
 			link,

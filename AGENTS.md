@@ -71,7 +71,8 @@ that theme's lessons.
   maker's help page now and then: their menus change.
 - Agents may sign in (OAuth on `/mcp`, `src/lib/server/oauth.ts`, `docs/agent-identity.md`): optional, proves an
   email address by a link sent to it, one hour, nothing stored but single-use marks. A signed-in agent books only
-  for that address, and the customer's emailed confirmation stays.
+  for that address, and its request skips the emailed confirmation (saved as `new`; Eire's decision, 2026-12-26).
+  Everyone not signed in still confirms by email: never widen the skip to anything but `ctx.verified`.
 - The back-office assistant demo (`/owner/assistant`, `src/lib/server/ops/`, `/api/ops`, showcase only): Claude
   runs a sandbox of made-up records through 23 tools (Claude Opus 5.6, which needs 30-day data retention at Anthropic; a small model screens inbox text first); anything that reaches a customer goes through the approval
   queue, including review requests and public replies to reviews (the review link is `opsDemo.reviewUrl`, a sample). Prices only from `computeQuote`; outside text is untrusted. Run `npm run evals:ops` (real Claude, about
