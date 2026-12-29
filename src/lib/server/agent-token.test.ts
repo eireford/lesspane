@@ -61,13 +61,20 @@ describe('verifyAgentToken', () => {
 		['alg none', token({}, { header: { alg: 'none', kid: 'k1' } }), {}, 'not a Google-signed token'],
 		['HMAC', token({}, { header: { alg: 'HS256', kid: 'k1' } }), {}, 'not a Google-signed token']
 	])('refuses %s', async (_name, t, overrides, reason) => {
-		expect(await check(t, overrides)).toEqual({ ok: false, reason });
+		expect(await check(t, overrides)).toMatchObject({ ok: false, reason });
 	});
 
 	it('refuses a token whose claims were changed after signing', async () => {
 		const [head, , signature] = token().split('.');
 		const forged = `${head}.${b64({ iss: 'https://accounts.google.com', aud: SITE, email: AGENT, email_verified: true, iat: now(), exp: now() + 600 })}.${signature}`;
 		expect(await check(forged)).toEqual({ ok: false, reason: 'bad signature' });
+	});
+
+	it('names the account only when the token itself was good', async () => {
+		const email = 'probe@somebody-else.iam.gserviceaccount.com';
+		expect(await check(token({ email }))).toMatchObject({ ok: false, email });
+		expect(await check(token({ email }, { signWith: otherKey }))).not.toHaveProperty('email');
+		expect(await check(token({ email, email_verified: false }))).not.toHaveProperty('email');
 	});
 
 	it('never puts the token in its reason', async () => {

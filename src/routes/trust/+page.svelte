@@ -89,10 +89,15 @@
 			shared by the whole request. Not the words. <a href="/evals">More on that page</a>.
 		</li>
 		<li><strong>Every time a usage limit is reached</strong>; the owner is emailed the first time each day.</li>
+		<li>
+			<strong>Every refused agent sign-in, and every chat message that looks like an attempt to get around the
+			assistant's rules</strong>; the owner is emailed the first of each kind each day.
+		</li>
 	</ul>
 	<p>
-		Not recorded: the chat conversation, which stays in the visitor's browser. One exception, on the
-		<a href="/privacy">privacy page</a>: a question about who built the site is logged, cut to one line.
+		Not recorded: the chat conversation, which stays in the visitor's browser. Two exceptions, on the
+		<a href="/privacy">privacy page</a>: a question about who built the site, and a message that
+		looks like an attack on the assistant, are logged, cut to one line.
 	</p>
 
 	<h2 id="ai">What the AI may and may not do</h2>

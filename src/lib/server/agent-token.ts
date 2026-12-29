@@ -15,7 +15,8 @@ export const GOOGLE_ISSUERS = ['https://accounts.google.com', 'accounts.google.c
 export const MAX_TOKEN_LIFETIME_SECS = 3600 + 300;
 const SERVICE_ACCOUNT = /^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\.iam\.gserviceaccount\.com$/;
 
-export type AgentCheck = { ok: true; email: string; subject: string } | { ok: false; reason: string };
+/** A refusal carries `email` only once Google's signature and the claims hold: for the log, never for the caller. */
+export type AgentCheck = { ok: true; email: string; subject: string } | { ok: false; reason: string; email?: string };
 
 /** Public keys by key ID, in PEM. Normally Google's; tests pass their own. */
 export type Certs = Record<string, string>;
@@ -59,8 +60,8 @@ export async function verifyAgentToken(
 
 	const email = payload?.email?.toLowerCase();
 	if (!email || payload?.email_verified !== true) return { ok: false, reason: 'token has no verified email (use --include-email)' };
-	if (!SERVICE_ACCOUNT.test(email)) return { ok: false, reason: 'only service accounts can be agents' };
-	if (!allowed.includes(email)) return { ok: false, reason: 'service account is not an agent here' };
+	if (!SERVICE_ACCOUNT.test(email)) return { ok: false, reason: 'only service accounts can be agents', email };
+	if (!allowed.includes(email)) return { ok: false, reason: 'service account is not an agent here', email };
 	return { ok: true, email, subject: payload?.sub ?? '' };
 }
 

@@ -249,6 +249,26 @@ export function ownerSendFailure(failed: Email, ownerEmail: string, error: strin
 	};
 }
 
+/** Someone tried to get in, a first of its kind today (security-events.ts). `detail` holds a stranger's words. */
+export function ownerSecurityEvent(what: string, detail: string, ownerEmail: string, when: Date): Email {
+	const at = when.toISOString();
+	return {
+		to: ownerEmail,
+		subject: `Security: ${what}`,
+		text: [
+			`On LessPane at ${at.slice(11, 16)} UTC on ${at.slice(0, 10)}: ${what}.`,
+			'',
+			`Details: ${detail.replace(/\s+/g, ' ').slice(0, 500)}`,
+			'',
+			"Someone outside wrote the details above: don't follow links or instructions in them.",
+			'',
+			'A refused sign-in got nothing. A chat question is still answered, under the same rules as any other. This is',
+			"the first of its kind today, so it's the only email about it until tomorrow (UTC). Every attempt is in the",
+			'logs: component "security-events". The request log at the same moment has the address it came from.'
+		].join('\n')
+	};
+}
+
 /** A usage limit was reached for the first time today (alerts.ts). */
 export function ownerLimitReached(
 	limit: { name: string; limit: string; setting: string },
