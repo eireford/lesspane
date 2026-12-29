@@ -18,8 +18,11 @@ vi.mock('$app/env/private', () => env);
 // A session cookie's value is the signed-in email here; the real signing is tested with session.ts's users.
 vi.mock('#lib/server/session.ts', () => ({ SESSION_COOKIE: 'session', readSession: (value: string | undefined) => value ?? null }));
 
-const agentCheck = vi.hoisted(() => ({ result: { ok: false, reason: 'bad token' } as { ok: true; email: string } | { ok: false; reason: string } }));
+const agentCheck = vi.hoisted(() => ({ result: { ok: false, reason: 'bad token' } as { ok: true; email: string } | { ok: false; reason: string; email?: string } }));
 vi.mock('#lib/server/agent-token.ts', () => ({ verifyAgentToken: async () => agentCheck.result }));
+
+const refusals = vi.hoisted(() => [] as { email?: string; reason: string }[]);
+vi.mock('#lib/server/security-events.ts', () => ({ refusedSignIn: async (r: { email?: string; reason: string }) => void refusals.push(r) }));
 
 const { handle } = await import('./hooks.server.ts');
 
@@ -204,4 +207,18 @@ describe('/crew with a password', () => {
 		expect(right.resolved).toBe(true);
 		expect(right.locals.adminKind).toBe('owner');
 	});
+});
+
+it('a refused agent is recorded with its account, and is never told that account', async () => {
+	const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+	const email = 'probe@somebody-else.iam.gserviceaccount.com';
+	agentCheck.result = { ok: false, reason: 'service account is not an agent here', email };
+	refusals.length = 0;
+	const { response, resolved } = await request('/admin', { authorization: 'Bearer a.b.c' });
+	expect(resolved).toBe(false);
+	expect(response?.status).toBe(401);
+	expect((await response!.text()) + JSON.stringify([...response!.headers])).not.toContain('probe@');
+	expect(refusals).toMatchObject([{ email, reason: 'service account is not an agent here' }]);
+	expect(String(warn.mock.calls[0][0])).toContain(email);
+	warn.mockRestore();
 });

@@ -4,7 +4,8 @@ import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { agentMay, auditLine, bearerToken, claimsBearer, mayUseCrewPage, principalFor, wwwAuthenticate } from '#lib/server/admin-access.ts';
-import { verifyAgentToken } from '#lib/server/agent-token.ts';
+import { verifyAgentToken, type AgentCheck } from '#lib/server/agent-token.ts';
+import { refusedSignIn } from '#lib/server/security-events.ts';
 import { SESSION_COOKIE, readSession } from '#lib/server/session.ts';
 
 const digest = (s: string) => createHash('sha256').update(s).digest();
@@ -52,21 +53,24 @@ function bearerError(status: 401 | 403, description: string): Response {
 async function agentRequest(event: RequestEvent, resolve: Parameters<Handle>[0]['resolve']): Promise<Response> {
 	const { method } = event.request;
 	const path = event.url.pathname;
-	const token = bearerToken(event.request.headers.get('authorization'));
+	const header = event.request.headers.get('authorization');
+	const token = bearerToken(header);
 	const audience = env.ADMIN_AGENT_AUDIENCE;
 	// Belt and braces: the configured audience must be the address this request came to, so a site set up with the
 	// wrong one (production with staging's) refuses every agent rather than accepting another site's tokens.
-	const check = !token
+	const check: AgentCheck = !token
 		? ({ ok: false, reason: 'malformed Authorization header' } as const)
 		: audience && originOf(audience) !== event.url.origin
 			? ({ ok: false, reason: `agents must use ${originOf(audience)}` } as const)
 			: await verifyAgentToken(token, { audience, agents: env.ADMIN_AGENTS });
 	if (!check.ok) {
-		console.warn(auditLine({ outcome: 'refused', method, path, reason: check.reason, status: 401 }));
+		console.warn(auditLine({ outcome: 'refused', method, path, email: check.email, reason: check.reason, status: 401 }));
+		await refusedSignIn({ header, method, path, reason: check.reason, email: check.email });
 		return bearerError(401, check.reason);
 	}
 	if (!agentMay(method, path)) {
 		console.warn(auditLine({ outcome: 'refused', method, path, email: check.email, reason: 'not allowed for agents', status: 403 }));
+		await refusedSignIn({ header, method, path, reason: 'not allowed for agents', email: check.email });
 		return bearerError(403, 'agents may read /admin and start the screenshot test; everything else is the owner’s');
 	}
 	event.locals.admin = check.email;

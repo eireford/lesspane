@@ -11,7 +11,7 @@ import {
 	ownerAgentPending,
 	ownerAlert,
 	ownerContactMessage,
-	ownerLimitReached,
+	ownerLimitReached, ownerSecurityEvent,
 	ownerSendFailure,
 	ownerTestEmail,
 	type Email
@@ -141,6 +141,11 @@ export async function sendOwnerTest(origin: string, by: string) {
 	const result = await deliver(email);
 	console.log(JSON.stringify({ severity: 'NOTICE', message: `test email ${id}: ${result.outcome}`, component: 'email-test', id, by, ...result }));
 	return { id, to: email.to, subject: email.subject, sent_at: sentAt, ...result };
+}
+
+/** Someone tried the agent sign-in or tried to get around the chat's rules, a first today (security-events.ts). */
+export async function notifyOwnerOfSecurityEvent(what: string, detail: string, when: Date): Promise<void> {
+	if (env.OWNER_EMAIL) await deliver(toOwner(ownerSecurityEvent(what, detail, env.OWNER_EMAIL, when)));
 }
 
 /** A usage limit was reached for the first time today (alerts.ts): tell the owner. */

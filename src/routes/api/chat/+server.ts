@@ -4,6 +4,7 @@ import { AssistantError, turn, type ChatMessage } from '#lib/server/assistant/ch
 import { logChatLead } from '#lib/server/assistant/leads.ts';
 import { chatLimits as limits, clientIp } from '#lib/server/assistant/limits.ts';
 import { limitReached } from '#lib/server/alerts.ts';
+import { watchForAttack } from '#lib/server/security-events.ts';
 import { traceId } from '#lib/server/model-log.ts';
 import type { RequestHandler } from './$types';
 
@@ -57,6 +58,7 @@ export const POST: RequestHandler = async ({ request, url, getClientAddress }) =
 	if (typeof messages === 'string') return error(400, messages);
 	// Interest in the builder (not bookings) goes in the daily digest (hub docs/notifications.md).
 	logChatLead(messages[messages.length - 1].text);
+	await watchForAttack(messages[messages.length - 1].text);
 
 	// One id for this turn: every model call it makes is logged under it (model-log.ts), and the visitor's browser
 	// gets it back, so "the chat said something odd at 3pm" can be matched to what the model was asked to do.

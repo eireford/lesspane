@@ -10,6 +10,7 @@ vi.mock('$app/env/private', () => env);
 
 /** What "Google" answers at the callback; each test sets it. */
 const google = { claims: {} as Record<string, unknown> | undefined, idToken: 'id-token' as string | undefined, asked: {} as Record<string, unknown> };
+vi.mock('#lib/server/security-events.ts', () => ({ refusedSignIn: async () => {} })); // tested on its own
 vi.mock('google-auth-library', () => ({
 	OAuth2Client: class {
 		constructor(

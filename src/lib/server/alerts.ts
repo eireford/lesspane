@@ -109,8 +109,8 @@ function firstInMemory(key: string): boolean {
 	return true;
 }
 
-/** True the first time this limit is reached today (UTC), across every instance when Firestore is on. */
-async function firstToday(kind: LimitKind, day: string): Promise<boolean> {
+/** True the first time `kind` happens today (UTC), across every instance when Firestore is on. Also security-events.ts. */
+export async function firstToday(kind: string, day: string): Promise<boolean> {
 	const key = `${day}_${kind}`;
 	if (env.STORAGE !== 'firestore') return firstInMemory(key);
 	try {
