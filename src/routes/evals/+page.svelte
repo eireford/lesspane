@@ -114,8 +114,9 @@
 		<li>tokens in and out, and how long it took; for the back-office assistant, the cost.</li>
 	</ul>
 	<p>
-		Never recorded: what the visitor wrote, what the model answered, what went into a tool or came out of it, or
-		an IP address. The <a href="/privacy">privacy page</a> says the chat is not saved, and a log line would be a save.
+		Not in these lines: what the visitor wrote, what the model answered, what went into a tool or came out of it,
+		or an IP address. The question and the answer have a line of their own, under the same trace id, kept about 30
+		days: see the <a href="/privacy">privacy page</a>.
 	</p>
 
 	<h2>What stops a runaway bill</h2>

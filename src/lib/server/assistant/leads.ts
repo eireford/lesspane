@@ -1,7 +1,7 @@
 // Chat questions that look like interest in the person who built LessPane (hiring, an app like this one), for the
 // daily digest in the hub (docs/notifications.md; the job is wedocompute-com backend/jobs/digest.py). Booking and
-// price questions are this demo's normal business, so they don't count. A keyword check, not a model; the question
-// alone is logged, cut to one short line, never the assistant's answer.
+// price questions are this demo's normal business, so they don't count. A keyword check, not a model; this line holds
+// the question alone, cut short; the whole exchange is in chat-log.ts's.
 
 const TERMS =
 	/\b(hire|hiring|developer|engineer|freelanc\w*|contract(?:or|ing)?|consult\w*|who (?:built|made|designed) (?:this|it|the (?:site|app))|built this|build (?:me|us|one|my|our|an? (?:app|site|website))|(?:app|site|website) like this|for my (?:business|company|shop)|white[- ]?label|license|software|agency|eire|we do compute)\b/gi;

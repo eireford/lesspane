@@ -236,6 +236,8 @@
 				<Icon name="send" size={20} />
 			</button>
 		</form>
+		<!-- Keep this true to /privacy and src/lib/server/chat-log.ts. -->
+		<p class="kept">Messages and answers are logged with your IP address for about 30 days. <a href="/privacy">Privacy</a></p>
 	</div>
 {:else}
 	<button type="button" class="launcher" class:tucked onclick={() => show()} aria-label="Chat with LessPane">
@@ -244,6 +246,13 @@
 {/if}
 
 <style>
+	.kept {
+		margin: 0;
+		padding: 0 12px 10px;
+		font-size: 0.8rem;
+		line-height: 1.35;
+	}
+
 	.draft {
 		align-self: stretch;
 		padding: 10px 12px;

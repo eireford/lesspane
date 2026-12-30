@@ -407,7 +407,8 @@ describe('the API', () => {
 		expect((await req('POST', `sandboxes/${id}/generate`, { kind: 'everything' })).status).toBe(400);
 	});
 
-	it('streams a run and saves the result', async () => {
+	it('streams a run, saves the result and logs the task with its answer', async () => {
+		const log = vi.spyOn(console, 'log').mockImplementation(() => {});
 		const id = (await (await req('POST', 'sandboxes', {}, '192.0.2.9')).json()).sandbox.id;
 		const made = await (await req('POST', `sandboxes/${id}/generate`, { kind: 'messages' }, '192.0.2.9')).json();
 		const { fake } = scripted(triageThenBrief(made.sandbox.messages[0].id));
@@ -421,6 +422,10 @@ describe('the API', () => {
 		const after = await (await req('GET', `sandboxes/${id}`, undefined, '192.0.2.9')).json();
 		expect(after.running).toBe(false);
 		expect(after.sandbox.messages[0].status).toBe('triaged');
+		const logged = log.mock.calls.map((c) => String(c[0])).filter((l) => l.includes('"chat-log"')).map((l) => JSON.parse(l));
+		log.mockRestore();
+		expect(logged).toHaveLength(1);
+		expect(logged[0]).toMatchObject({ question: 'routine', outcome: 'done', answer: events.at(-1).run.summary, ip: '192.0.2.9' });
 	});
 
 	it('applies the site-wide daily cap and gives the visitor the run back', async () => {

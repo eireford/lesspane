@@ -47,18 +47,25 @@
 	<h2>The chat</h2>
 	<p>
 		The conversation is kept in your browser until you close the tab, and each message is sent to Google's Gemini
-		model on Google Cloud to write the answer. It isn't saved on the server, with two exceptions. A question about
-		who built {business.name} or getting an app like it (not a booking question) is written to the site's log,
-		alone and cut to one line, so the builder can follow up. A message that looks like an attempt to get around the assistant's rules or
-		extract secrets is logged the same way, and may be emailed to the owner. The answer never is, and the log is kept for about
-		30 days. If the chat books a visit for you, the booking is saved as above. For each
-		answer the log also notes that the model was called: how long it took, how many tokens it used and the names of
-		the tools it used (price, ZIP check, booking, message draft), never the words.
+		model on Google Cloud to write the answer. Each message and its answer are also written to the site's log with
+		your IP address, and deleted after about 30 days. That includes anything you type, such as an email address for a
+		booking. The log is read to see misuse, fix wrong answers and follow up on questions about who built
+		{business.name}. A message that looks like an attempt to get around the assistant's rules or extract secrets may
+		also be emailed to the owner, and a question about the builder may be in the builder's daily summary email. If the
+		chat books a visit for you, the booking is saved as above. For each answer the log also notes how long the model
+		took, how many tokens it used and the names of the tools it used (price, ZIP check, booking, message draft).
 	</p>
 
 	<p>
 		If you ask, the chat can draft a message to the owner. The draft is passed to the contact form inside your
-		browser tab. The chat cannot send it: nothing goes anywhere until you press Send on that form.
+		browser tab, and logged like an answer. The chat cannot send it: no message goes to the owner until you press Send on that form.
+	</p>
+
+	<h2>The back-office demo</h2>
+	<p>
+		What you ask the assistant in the <a href="/owner/assistant">back-office demo</a>, and its closing summary, are
+		logged the same way, with your IP address, for about 30 days. Its records are made up; please don't type real
+		people's details into it.
 	</p>
 
 	<h2>The contact form</h2>
@@ -72,7 +79,7 @@
 	<h2>Server logs and cookies</h2>
 	<p>
 		Google Cloud keeps standard request logs (IP address, page, time and browser) for about 30 days, read only to
-		fix problems. The only cookie is the owner's sign-in. There are no analytics or advertising tags.
+		fix problems and see misuse. The only cookie is the owner's sign-in. There are no analytics or advertising tags.
 	</p>
 
 	<h2>How long it's kept, and deleting your details</h2>
@@ -80,7 +87,8 @@
 		Nothing is sold or shared. A booking that is finished or cancelled is deleted, with your details, {retention.finishedMonths}
 		months after its visit day. To have it deleted sooner, email
 		<a href="mailto:{business.contactEmail}">{business.contactEmail}</a>: the owner deletes it from the owner page,
-		and the only trace left in the app is a log line with the booking's number, not your name or address. Backup
+		and the app keeps only a log line with the booking's number, not your name or address. If you booked in the chat,
+		what you typed there stays in the site's log until its 30 days are up. Backup
 		copies of the database, kept so that lost data can be put back, hold a deleted booking for up to
 		{retention.backupWeeks} more weeks and are then deleted too.
 	</p>

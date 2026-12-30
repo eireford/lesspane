@@ -242,6 +242,7 @@
 		<span>
 			You play the owner. The customers, messages and money are made up; the prices and policies are LessPane's own.
 			Nothing is really sent: approved emails land in the demo outbox. Your sandbox is kept for {data.caps.sandboxHours} hours.
+			What you ask the assistant, and its answer, are logged with your IP address for about 30 days (<a href="/privacy">privacy</a>).
 		</span>
 	</p>
 </section>
