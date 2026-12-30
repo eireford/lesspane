@@ -1,4 +1,5 @@
 import { json } from '@sveltejs/kit';
+import * as env from '$app/env/private';
 import { assistant, business } from '#lib/config.ts';
 import { AssistantError, turn, type ChatMessage } from '#lib/server/assistant/chat.ts';
 import { logChatLead } from '#lib/server/assistant/leads.ts';
@@ -6,6 +7,7 @@ import { chatLimits as limits, clientIp } from '#lib/server/assistant/limits.ts'
 import { limitReached } from '#lib/server/alerts.ts';
 import { watchForAttack } from '#lib/server/security-events.ts';
 import { traceId } from '#lib/server/model-log.ts';
+import { chatLogLine } from '#lib/server/chat-log.ts';
 import type { RequestHandler } from './$types';
 
 // POST /api/chat {messages: [{role: "user" | "model", text}]} → 200 {reply, draft?} | 4xx/5xx {error}.
@@ -40,7 +42,8 @@ function parseMessages(body: unknown): ChatMessage[] | string {
 
 export const POST: RequestHandler = async ({ request, url, getClientAddress }) => {
 	// Every request counts, valid or not.
-	if (!(await limits.allowRequest(clientIp(request, getClientAddress)))) {
+	const ip = clientIp(request, getClientAddress);
+	if (!(await limits.allowRequest(ip))) {
 		await limitReached('chat-per-minute');
 		return error(429, 'Too many messages at once. Please wait a minute and try again.', { 'Retry-After': '60' });
 	}
@@ -63,12 +66,16 @@ export const POST: RequestHandler = async ({ request, url, getClientAddress }) =
 	// One id for this turn: every model call it makes is logged under it (model-log.ts), and the visitor's browser
 	// gets it back, so "the chat said something odd at 3pm" can be matched to what the model was asked to do.
 	const trace = traceId(request);
+	const record = (outcome: string, answer?: string) =>
+		console.log(chatLogLine({ assistant: 'chat', question: messages[messages.length - 1].text, outcome, answer, ip, trace, turn: messages.length }, env.GOOGLE_CLOUD_PROJECT));
 	try {
 		// `draft` is a message for the contact form that the assistant wrote this turn; the browser offers to open it
 		// there. Nothing was sent.
 		const { reply, draft } = await turn(messages, { origin: url.origin, allowModelCall: () => limits.allowModelCall(), trace });
+		record('answered', draft ? `${reply}\n\n[Draft message] ${draft.message}` : reply);
 		return json({ reply, trace, ...(draft && { draft }) }, { headers: { 'cache-control': 'no-store', 'x-trace-id': trace } });
 	} catch (e) {
+		record(e instanceof AssistantError && e.reason === 'daily_limit' ? 'limit' : 'failed');
 		if (!(e instanceof AssistantError)) throw e;
 		if (e.reason === 'daily_limit') await limitReached('chat-daily');
 		return error(

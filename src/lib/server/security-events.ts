@@ -7,7 +7,8 @@ import { notifyOwnerOfSecurityEvent } from './email.ts';
 //
 // Every attempt writes one JSON log line (`component: "security-events"`). The first of each kind on a UTC day is
 // emailed: `[LessPane] Security: <what>`. The kinds are separate, so junk tokens can't use up the day's email for a
-// real one. The visitor's IP is never written here: Cloud Run's request log has it.
+// real one. The visitor's IP is not in these lines or emails: Cloud Run's request log has it, and so
+// does chat-log.ts's line for the same message.
 //
 // This watches; it does not block. The wording check can be avoided, and an innocent question can match it. What
 // protects the site is that the chat's tools run the site's own checks and hold no secrets.

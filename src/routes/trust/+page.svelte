@@ -86,7 +86,11 @@
 		<li><strong>Every deletion</strong>, by the booking's number and who deleted it, without the customer's details.</li>
 		<li>
 			<strong>Every call to an AI model</strong>: which assistant, the tools it asked for, tokens and time, under an id
-			shared by the whole request. Not the words. <a href="/evals">More on that page</a>.
+			shared by the whole request. <a href="/evals">More on that page</a>.
+		</li>
+		<li>
+			<strong>Every message to the chat and the back-office demo, and the answer</strong>, with the visitor's IP address,
+			to see misuse and fix wrong answers.
 		</li>
 		<li><strong>Every time a usage limit is reached</strong>; the owner is emailed the first time each day.</li>
 		<li>
@@ -95,9 +99,9 @@
 		</li>
 	</ul>
 	<p>
-		Not recorded: the chat conversation, which stays in the visitor's browser. Two exceptions, on the
-		<a href="/privacy">privacy page</a>: a question about who built the site, and a message that
-		looks like an attack on the assistant, are logged, cut to one line.
+		The chat conversation stays in the visitor's browser and is not in the database, but every message and its
+		answer are in the server log, which is deleted after about 30 days. The <a href="/privacy">privacy page</a> says
+		the same.
 	</p>
 
 	<h2 id="ai">What the AI may and may not do</h2>
@@ -144,8 +148,8 @@
 		</li>
 		<li>Email goes out through the business's own Google Workspace; visits go on its Google Calendar.</li>
 		<li>
-			Server logs are kept about 30 days. An email that fails to send is written to that log whole, so it is not
-			lost; that is the one place a customer's details can reach the log.
+			Server logs are kept about 30 days. A customer's details can reach them in two ways: what the customer tells
+			the chat, and an email that fails to send, which is written there whole so it is not lost.
 		</li>
 		<li>A back-office sandbox is deleted {data.sandboxHours} hours after its last use.</li>
 		<li>The page font is loaded from Google Fonts. There are no analytics or advertising tags.</li>

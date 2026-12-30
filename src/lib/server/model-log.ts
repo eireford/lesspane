@@ -6,7 +6,7 @@ import { randomBytes } from 'node:crypto';
 // What a line holds: which assistant, the model, the trace id of the visitor's request, the round within it, how
 // the call ended, the tools the model asked for (their names only), tokens and milliseconds, and a cost where the
 // price list is known. What it never holds: the visitor's words, the model's words, a tool's arguments or results,
-// or an IP address. The privacy page promises the chat is not saved, and a log line is a save.
+// or an IP address. The visitor's question and the answer are in chat-log.ts's line, under the same trace id.
 
 export type ModelCall = {
 	/** `back-office-screen` is the small model that reads outside text first (ops/screen.ts). */

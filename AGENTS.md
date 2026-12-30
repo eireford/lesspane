@@ -83,6 +83,10 @@ that theme's lessons.
 - Limit alerts (`src/lib/server/alerts.ts`): call `limitReached(kind)` wherever a limit refuses a request. It logs a
   `limit-events` line every time and, the first time each limit is reached on a UTC day, emails the owner
   `[LessPane] Limit reached: <which limit>` (deduplicated in Firestore `limit_alerts`). Add new limits to `LimitKind`.
+- Chat log (`src/lib/server/chat-log.ts`, Eire, 2026-12-29): every message to the chat and every task given to the
+  back-office demo writes one `chat-log` line with the words, the answer, how it ended and the visitor's IP address,
+  kept 30 days by Google's log. A new public assistant must log one too. `/privacy`, `/trust`, `/evals` and the notes
+  beside the assistants say so: change them together. Read it with the hub's `scripts/chat-log.py`.
 - Security events (`src/lib/server/security-events.ts`): a refused bearer token at `/admin`, and a chat message worded
   like a prompt attack, each log a `security-events` line and email the owner `[LessPane] Security: <what>` the first
   time that day, per kind. The account in a token is recorded only after Google's signature checks out, and never told

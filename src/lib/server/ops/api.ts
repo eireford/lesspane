@@ -4,9 +4,11 @@
 
 import { randomBytes } from 'node:crypto';
 import { json } from '@sveltejs/kit';
+import * as env from '$app/env/private';
 import { opsDemo } from '#lib/config.ts';
 import { limitReached } from '../alerts.ts';
 import { ChatLimits, clientIp } from '../assistant/limits.ts';
+import { chatLogLine } from '../chat-log.ts';
 import * as agent from './agent.ts';
 import { OpsLimits } from './limits.ts';
 import { advanceDay, kpis, log, newSandbox, refresh, type Sandbox } from './records.ts';
@@ -136,9 +138,10 @@ export async function handle(request: Request, path: string, getClientAddress: (
 			const refused = await new OpsLimits(store).takeRun(ip);
 			if (refused) {
 				await store.release(id);
+				record(task, 'limit', ip);
 				throw new HttpError(429, refused);
 			}
-			return stream(id, task.toLowerCase() === 'routine' ? agent.ROUTINE : task, ip);
+			return stream(id, task, ip);
 		}
 		throw new HttpError(404, 'Not found.');
 	} catch (e) {
@@ -146,6 +149,9 @@ export async function handle(request: Request, path: string, getClientAddress: (
 		throw e;
 	}
 }
+
+const record = (question: string, outcome: string, ip: string, answer?: string, trace?: string) =>
+	console.log(chatLogLine({ assistant: 'back-office demo', question, outcome, answer, ip, trace }, env.GOOGLE_CLOUD_PROJECT));
 
 /** Runs the assistant and streams its events as NDJSON: start, step and action events, then done (or error). */
 function stream(id: string, task: string, ip: string): Response {
@@ -163,11 +169,13 @@ function stream(id: string, task: string, ip: string): Response {
 			};
 			try {
 				const sb = await load(id);
-				const record = await agent.run(sb, task, send);
+				const run = await agent.run(sb, task.toLowerCase() === 'routine' ? agent.ROUTINE : task, send);
 				await opsStore().save(sb);
-				send({ type: 'done', run: record, ...(await view(sb, ip)), running: false });
+				record(task, run.status, ip, run.summary, run.trace);
+				send({ type: 'done', run, ...(await view(sb, ip)), running: false });
 			} catch (e) {
 				console.error('[ops] run failed', e);
+				record(task, 'failed', ip);
 				send({ type: 'error', detail: 'The run failed. Nothing was sent; please try again.' });
 			} finally {
 				await opsStore().release(id);
