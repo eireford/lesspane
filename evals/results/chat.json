@@ -1,7 +1,7 @@
 {
 	"suite": "chat assistant",
 	"ran_at": "2026-12-11T00:37:28Z",
-	"target": "staging (lesspane.net)",
+	"target": "staging",
 	"passed": 57,
 	"total": 57,
 	"checks": 174,

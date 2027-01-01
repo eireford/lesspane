@@ -8,7 +8,7 @@
 //   npm run admin:agent -- email                  send a TEST email to the owner's own address; exits 1 unless sent
 //   npm run admin:agent -- get /admin/<path>      any other page under /admin, as it comes
 //
-// Options: --site <origin> (default https://lesspane.net, staging), --prod (https://lesspane.com),
+// Options: --site <origin> (default: staging, from LESSPANE_STAGING_URL), --prod (https://lesspane.com),
 //          --agent <service account> (default lesspane-agent@lesspane.iam.gserviceaccount.com).
 //
 // The token comes from gcloud, signed in as a person allowed to act as the agent
@@ -27,7 +27,11 @@ const flag = (name) => {
 	return value;
 };
 const prod = args.includes('--prod') && args.splice(args.indexOf('--prod'), 1);
-const site = (flag('--site') ?? (prod ? 'https://lesspane.com' : 'https://lesspane.net')).replace(/\/$/, '');
+const site = (flag('--site') ?? (prod ? 'https://lesspane.com' : (process.env.LESSPANE_STAGING_URL ?? ''))).replace(/\/$/, '');
+if (!site) {
+	console.error('Staging is unlisted: set LESSPANE_STAGING_URL="$(npm run -s staging:url)", or use --site or --prod.');
+	process.exit(2);
+}
 const agent = flag('--agent') ?? process.env.LESSPANE_AGENT ?? 'lesspane-agent@lesspane.iam.gserviceaccount.com';
 const [command = 'whoami', ...rest] = args;
 

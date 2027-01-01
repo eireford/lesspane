@@ -46,7 +46,7 @@
 		{
 			icon: 'up',
 			title: 'Staging first, then a tagged release',
-			text: 'Every push to main runs type checks and unit tests, builds a container and deploys staging (lesspane.net). Only a version tag deploys production. The server runs on Cloud Run under an account that can reach only its own data, model and secrets.'
+			text: 'Every push to main runs type checks and unit tests, builds a container and deploys a private staging copy. Only a version tag deploys production. The server runs on Cloud Run under an account that can reach only its own data, model and secrets.'
 		},
 		{
 			icon: 'hand',

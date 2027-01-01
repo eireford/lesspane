@@ -22,7 +22,7 @@ import type { QuoteRequest } from './store';
 const FROM = () => env.EMAIL_FROM || 'LessPane <hello@lesspane.com>';
 
 /**
- * Every email to the owner starts with "[LessPane]" ("[LessPane staging]" on lesspane.net), so it's easy to spot
+ * Every email to the owner starts with "[LessPane]" ("[LessPane staging]" on staging), so it's easy to spot
  * and to filter once it also reaches their personal inbox (hub docs/notifications.md).
  */
 export const ownerPrefix = () => `[LessPane${env.APP_ENV === 'staging' ? ' staging' : ''}] `;

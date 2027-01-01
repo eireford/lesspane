@@ -5,7 +5,7 @@
 //   2. Does each part of the site answer as it should: pages, the private pages refusing, the error page?
 //   3. Do the three ways to a price agree: the page, the HTTP API and the MCP server?
 // It never books: every call is read-only or a quote. Run it by hand against any copy:
-//   node scripts/deploy-check.mjs https://lesspane.net [--env staging] [--wait 90]
+//   node scripts/deploy-check.mjs https://lesspane.com [--env staging] [--wait 90]
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 

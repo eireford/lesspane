@@ -154,7 +154,7 @@ function withHeaders(response: Response): Response {
 	setHeader(response, 'Strict-Transport-Security', 'max-age=31536000');
 	setHeader(response, 'Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
 	setHeader(response, 'Cross-Origin-Opener-Policy', 'same-origin');
-	// Keep the staging site (lesspane.net) out of search results.
+	// Keep the staging site out of search results.
 	if (env.APP_ENV === 'staging') setHeader(response, 'X-Robots-Tag', 'noindex, nofollow');
 	return response;
 }

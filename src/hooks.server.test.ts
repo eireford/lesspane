@@ -156,7 +156,7 @@ describe('/admin as an AI agent', () => {
 
 	it('refuses every agent when the site is set up with another site’s address', async () => {
 		agentCheck.result = { ok: true, email: AGENT };
-		env.ADMIN_AGENT_AUDIENCE = 'https://lesspane.net';
+		env.ADMIN_AGENT_AUDIENCE = 'https://staging.example';
 		const { response, resolved } = await request('/admin', { authorization: 'Bearer aaa.bbb.ccc' });
 		expect(response!.status).toBe(401);
 		expect(resolved).toBe(false);

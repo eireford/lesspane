@@ -37,7 +37,7 @@ actions post to `/admin?/…`, so they never match. `GET /admin/api/whoami` show
    - the signature, against Google's published keys (fetched and cached by `google-auth-library`);
    - the issuer is Google;
    - the audience is this site's own address (`ADMIN_AGENT_AUDIENCE`), and that address is the one the request
-     came to, so a token made for staging (lesspane.net) is refused by production (lesspane.com) and the other way;
+     came to, so a token made for staging is refused by production (lesspane.com) and the other way;
    - it was issued no more than five minutes in the future, is unexpired, and lives no longer than an hour and five
      minutes;
    - the email is verified, is a service account, and is listed in `ADMIN_AGENTS`.

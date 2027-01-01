@@ -257,9 +257,9 @@ Maryland sales tax applies to residential window cleaning (likely not, but ask a
 
 | Door | How | Pass when |
 | --- | --- | --- |
-| ChatGPT | Developer mode, add `https://lesspane.net/mcp` | It quotes the right price, asks before booking, and Eire gets and clicks the confirmation email |
+| ChatGPT | Developer mode, add `<staging address>/mcp` | It quotes the right price, asks before booking, and Eire gets and clicks the confirmation email |
 | Claude | Custom connector with the same URL | Same |
-| A browser agent | "Book a window cleaning at lesspane.net" | It completes `/book` without help |
+| A browser agent | "Book a window cleaning at <staging address>" | It completes `/book` without help |
 | Script | `curl` against the HTTP API, following `/agents` only | The documentation alone was enough |
 | Phone (once there is a number) | Ask Google to call | Whoever answers can take the booking |
 
@@ -383,7 +383,7 @@ All in demo mode. Details in the README, "Ordering by outside AI agents".
   `/agents` and `/llms.txt`.
 - **Not built yet:** the hourly spike alert to the owner and the one-booking-per-address-per-week rule (section 3);
   Web Bot Auth checks (phase 4); Eire's own tests with ChatGPT, Claude and a browser agent on staging (section 8:
-  they need this on lesspane.net first).
+  they need this on staging first).
 
 ### What the evals found
 

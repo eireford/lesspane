@@ -257,7 +257,7 @@ what happened in plain words. The owner's card shows it under a folded **History
 - **After every deploy:** the build runs `scripts/deploy-check.mjs` against the service it just deployed: the
   version and environment at `/health`, ten pages, the private pages refusing a stranger, the security headers,
   and one price asked three ways (page, HTTP API, MCP) that must agree. It never books. By hand:
-  `node scripts/deploy-check.mjs https://lesspane.net --env staging`.
+  `node scripts/deploy-check.mjs "$(npm run -s staging:url)" --env staging`.
 - **Reporting a security problem:** `/.well-known/security.txt` (RFC 9116; `src/lib/security-txt.ts`).
 - **Limits shared by every instance:** the chat's and the agents' API's per-minute and per-day counts live in
   Firestore (`ops_usage`, hashed addresses, two-day expiry), with each instance's own count as the fallback
@@ -336,8 +336,8 @@ Your gcloud default project may be a different one, so pass `--project lesspane`
 
 | | Staging | Production |
 | --- | --- | --- |
-| Domain | https://lesspane.net | https://lesspane.com |
-| Cloud Run service | `lesspane-staging` | `lesspane` |
+| Address | unlisted (`npm run staging:url`) | https://lesspane.com |
+| Cloud Run service | set by the trigger, `_SERVICE` | `lesspane` |
 | Firestore database | `staging` | `(default)` |
 | Admin secret | `lesspane-staging-admin-password` | `lesspane-admin-password` |
 | Deploys when | you push to `main` (trigger `lesspane-staging`) | you push a `v*` tag (trigger `lesspane-production`) |
@@ -458,7 +458,7 @@ can lose a booking: failures are logged.
 
 | Feature | Setting (Cloud Run env var) | Status |
 | --- | --- | --- |
-| Owner alerts, subject starting `[LessPane]` (`[LessPane staging]` on lesspane.net): new request; an AI agent's request waiting for the customer, and declined by them; rescheduled; cancelled; a customer email that failed to send | `OWNER_EMAIL=eire@wedocompute.com` | set on both services; Workspace routing also delivers them to eireford@gmail.com (hub `docs/notifications.md`) |
+| Owner alerts, subject starting `[LessPane]` (`[LessPane staging]` on staging): new request; an AI agent's request waiting for the customer, and declined by them; rescheduled; cancelled; a customer email that failed to send | `OWNER_EMAIL=eire@wedocompute.com` | set on both services; Workspace routing also delivers them to eireford@gmail.com (hub `docs/notifications.md`) |
 | Send email through Gmail, from hello@lesspane.com | `GMAIL_USER=eire@wedocompute.com`, `EMAIL_FROM=LessPane <hello@lesspane.com>` | after setup below |
 | Bookings on Google Calendar (tentative until confirmed; moved on reschedule; removed on cancel) | `CALENDAR_ID` (default: primary calendar of `CALENDAR_USER`, default `GMAIL_USER`) | after setup below |
 | Google sign-in for `/admin` | `GOOGLE_CLIENT_ID`, secret `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAILS=eire@wedocompute.com`, secret `SESSION_SECRET` | `ADMIN_EMAILS` and `SESSION_SECRET` set; client after setup below |
@@ -486,14 +486,14 @@ Workspace user, through the IAM Credentials API. No key files exist.
    Authenticate email (domain lesspane.com); DMARC TXT at `_dmarc`: `v=DMARC1; p=none; rua=mailto:hello@lesspane.com`.
 5. **OAuth client for /admin sign-in** (console.cloud.google.com, project lesspane → Google Auth Platform):
    app name LessPane, audience External, publish; Clients → Create client → Web application, redirect URIs
-   `https://lesspane.com/auth/callback`, `https://lesspane.net/auth/callback`. Then:
+   `https://lesspane.com/auth/callback`, and the staging address followed by `/auth/callback`. Then:
    ```bash
    printf '%s' 'CLIENT_SECRET' | gcloud secrets create lesspane-google-client-secret --data-file=- --project lesspane
    gcloud secrets add-iam-policy-binding lesspane-google-client-secret --project lesspane --member=serviceAccount:lesspane-run@lesspane.iam.gserviceaccount.com --role=roles/secretmanager.secretAccessor
    ```
 6. **Turn it on** (per service, kept across deploys):
    ```bash
-   gcloud run services update lesspane-staging --project lesspane --region us-west1 \
+   gcloud run services update "$STAGING_SERVICE" --project lesspane --region us-west1 \
      --update-env-vars GMAIL_USER=eire@wedocompute.com,EMAIL_FROM="LessPane <hello@lesspane.com>",GOOGLE_CLIENT_ID=CLIENT_ID \
      --update-secrets GOOGLE_CLIENT_SECRET=lesspane-google-client-secret:latest
    ```

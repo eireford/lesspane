@@ -1,6 +1,6 @@
 {
   "name": "lesspane",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "private": true,
   "type": "module",
   "imports": {
@@ -22,7 +22,8 @@
     "seed": "node scripts/seed.mjs",
     "verify": "npm run lint && npm run check && npm test && npm run build",
     "docker:run": "export DOCKER_CONFIG=$(mktemp -d) && docker build -t lesspane . && docker run --rm -p 8080:8080 --env-file .env -e ORIGIN=http://localhost:8080 lesspane",
-    "deploy:staging": "gcloud builds submit --project lesspane --config cloudbuild.yaml",
+    "deploy:staging": "gcloud builds submit --project lesspane --config cloudbuild.yaml --substitutions=_SERVICE=$(gcloud builds triggers describe lesspane-staging --project lesspane --region us-west1 --format='value(substitutions._SERVICE)')",
+    "staging:url": "echo https://$(gcloud builds triggers describe lesspane-staging --project lesspane --region us-west1 --format='value(substitutions._SERVICE)')-647236931721.us-west1.run.app",
     "icons": "node scripts/icons.mjs",
     "smoke:agent": "node scripts/agent-smoke.mjs",
     "smoke:oauth": "node scripts/oauth-smoke.mjs",

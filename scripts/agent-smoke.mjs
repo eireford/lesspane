@@ -6,7 +6,7 @@
 //
 //   npm run smoke:agent                                   # against http://127.0.0.1:5173, no booking
 //   npm run smoke:agent -- --book --log dev.log           # and book; dev.log is `npm run dev` output
-//   npm run smoke:agent -- --url https://lesspane.net     # staging (never books)
+//   npm run smoke:agent -- --url "$(npm run -s staging:url)"     # staging (never books)
 
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
