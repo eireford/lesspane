@@ -1,7 +1,7 @@
 # Tests, builds and deploys lesspane. See ../docs/conventions.md in the job-search hub.
 #
 # Triggers (us-west1, connection lesspane-github, repository lesspane):
-#   lesspane-staging     push to main   staging, lesspane.net (the defaults below; the trigger also sets them)
+#   lesspane-staging     push to main   staging (the defaults below; the trigger sets _SERVICE)
 #   lesspane-production  tag v*         overrides them for production (lesspane.com)
 # `npm run deploy:staging` submits this file by hand, which also deploys staging.
 
@@ -9,12 +9,14 @@
 # and Service Account User on lesspane-run only). Requires the CLOUD_LOGGING_ONLY option below.
 serviceAccount: projects/$PROJECT_ID/serviceAccounts/lesspane-build@$PROJECT_ID.iam.gserviceaccount.com
 
-# Defaults are staging (lesspane.net), so a manual `gcloud builds submit` can only reach staging. The
+# Staging's address is unlisted and this repo is public, so the staging service's name is not written here: only the
+# lesspane-staging trigger holds it (_SERVICE), and a build without it stops at the first step.
+# The other defaults are staging, so a manual `gcloud builds submit` can only reach staging. The
 # lesspane-production trigger (v* tags) overrides them: _SERVICE=lesspane, _APP_ENV=production,
 # _FIRESTORE_DATABASE=(default), _ADMIN_SECRET=lesspane-admin-password, _SESSION_SECRET=lesspane-session-secret.
 substitutions:
   _REGION: us-west1 # Oregon; Firestore databases are fixed to us-west1, so keep this here
-  _SERVICE: lesspane-staging
+  _SERVICE: ''
   _REPO: lesspane
   _APP_ENV: staging
   _FIRESTORE_DATABASE: staging
@@ -32,7 +34,7 @@ steps:
     name: node:26-slim
     entrypoint: bash
     # The audit gate counts devDependencies too: SvelteKit and Vite are bundled into the server build.
-    args: ['-c', 'npm ci --no-audit --no-fund && npm audit --audit-level=high && npm run lint && npm run check && npm test']
+    args: ['-c', '[ -n "${_SERVICE}" ] || { echo "Set _SERVICE (npm run deploy:staging does)" >&2; exit 1; }; npm ci --no-audit --no-fund && npm audit --audit-level=high && npm run lint && npm run check && npm test']
 
   - id: build
     name: gcr.io/cloud-builders/docker
@@ -63,7 +65,7 @@ steps:
         set -euo pipefail
         case "${_APP_ENV}" in
           production) origin=https://lesspane.com ;;
-          staging) origin=https://lesspane.net ;;
+          staging) origin=https://${_SERVICE}-${PROJECT_NUMBER}.${_REGION}.run.app ;;
           *) echo "Unknown _APP_ENV: ${_APP_ENV}" >&2; exit 1 ;;
         esac
         gcloud run deploy ${_SERVICE} \

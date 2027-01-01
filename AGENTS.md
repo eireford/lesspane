@@ -117,6 +117,9 @@ that theme's lessons.
   Store only the token's hash, never the token.
 - Google Workspace (Gmail send, Calendar, /admin sign-in) is optional and env-driven; locally it's all off
   (emails log, /admin uses ADMIN_PASSWORD). Gmail/Calendar use keyless domain-wide delegation (`google.ts`).
-- Pushing to `main` deploys staging (lesspane.net); only a `v*` tag deploys production (lesspane.com).
+- Pushing to `main` deploys staging; only a `v*` tag deploys production (lesspane.com).
   Confirm with the user before tagging.
+- Staging's address is unlisted and this repo is public: never write it, or the staging service's name, in code, docs,
+  pull requests or test output. It lives only in the `lesspane-staging` build trigger; `npm run staging:url` prints it
+  for someone signed in to the project.
 - The snap-packaged Chromium can't read or write `/tmp`; keep browser profiles and screenshots under the project.

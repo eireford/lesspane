@@ -30,7 +30,7 @@ Then set `ADMIN_PASSWORD` in `.env` (any username works at `/admin`).
 | `npm run verify` | Lint + type check + unit tests + production build | Before pushing |
 | `npm run docker:run` | Builds and runs the real production container at http://localhost:8080 | Changing the Dockerfile, build or server setup |
 | `npm run icons` | Re-renders the favicon and app icons from `static/icon.svg` with headless Chromium | After editing the icon |
-| `npm run deploy:staging` | Deploys your working tree (uncommitted changes included) to https://lesspane.net | Showing someone a change without pushing |
+| `npm run deploy:staging` | Deploys your working tree (uncommitted changes included) to staging | Showing someone a change without pushing |
 
 ## The smoke test
 
@@ -45,7 +45,7 @@ calendar event. It fails on any page error.
 
 ```bash
 npm run smoke                                     # dev server, phone size
-npm run smoke -- --url https://lesspane.net       # staging (never books)
+npm run smoke -- --url "$(npm run -s staging:url)"       # staging (never books)
 npm run smoke -- --width 1280 --height 900        # desktop size
 npm run smoke -- --chrome /path/to/chrome         # or set CHROME=…
 ```
@@ -76,10 +76,10 @@ Touch gestures behave differently from a mouse, so check swipes and drags on a r
 your phone can't reach the dev server directly, so the quickest route is staging:
 
 ```bash
-npm run deploy:staging     # current working tree to https://lesspane.net in about 2 minutes
+npm run deploy:staging     # current working tree to staging in about 2 minutes
 ```
 
-Then open https://lesspane.net on the phone (any network).
+Then open the address `npm run staging:url` prints on the phone (any network).
 
 ## The production container
 
@@ -102,10 +102,10 @@ for all Docker use, remove `"credsStore": "desktop.exe"` from `~/.docker/config.
 
 ## Shipping
 
-- Push to `main` → Cloud Build deploys staging (https://lesspane.net) in about 2 minutes.
+- Push to `main` → Cloud Build deploys staging in about 2 minutes.
 - Push a `v*` tag → production (https://lesspane.com).
 - `npm run deploy:staging` skips the commit when you just want to show something.
-- After a staging deploy: `npm run smoke -- --url https://lesspane.net`.
+- After a staging deploy: `npm run smoke -- --url "$(npm run -s staging:url)"`.
 
 ## Editing prices, houses and copy
 

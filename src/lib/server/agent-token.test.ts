@@ -6,7 +6,7 @@ import { verifyAgentToken } from './agent-token';
 // fetch of Google's public keys.
 
 const AGENT = 'lesspane-agent@lesspane.iam.gserviceaccount.com';
-const SITE = 'https://lesspane.net';
+const SITE = 'https://staging.example';
 
 const key = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const otherKey = generateKeyPairSync('rsa', { modulusLength: 2048 });

@@ -8,7 +8,7 @@
 //   npm run smoke                          # against http://127.0.0.1:5173, screenshots in .shots/
 //   npm run smoke -- --book                # also submit a booking (local file storage only)
 //   npm run smoke -- --chat                # also ask the chat assistant one question (a real Gemini call)
-//   npm run smoke -- --url https://lesspane.net --width 1280 --height 900
+//   npm run smoke -- --url https://lesspane.com --width 1280 --height 900
 //   npm run smoke -- --axe                 # also check each screen against WCAG 2 A and AA (axe-core)
 //
 // Uses only Node built-ins: Chromium is driven over the DevTools protocol with Node's WebSocket.

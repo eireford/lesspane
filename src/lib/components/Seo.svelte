@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	/** The live address: canonical URLs and link previews always point here, so lesspane.net never competes. */
+	/** The live address: canonical URLs and link previews always point here, so staging never competes. */
 	export const SITE_URL = 'https://lesspane.com';
 	export const DEFAULT_IMAGE = `${SITE_URL}/og.png`;
 </script>

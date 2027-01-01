@@ -239,7 +239,7 @@
 		<h2>Staging first, then production</h2>
 		<ol class="flow">
 			<li><strong>Change</strong><span>Checked locally: type check, tests, build and a browser run-through</span></li>
-			<li><strong>lesspane.net</strong><span>Staging, deployed on every push, with its own data, hidden from search</span></li>
+			<li><strong>Staging</strong><span>An unlisted copy, deployed on every push, with its own data, hidden from search</span></li>
 			<li><strong>lesspane.com</strong><span>Production, only when a version is tagged. You are reading version {appVersion}.</span></li>
 		</ol>
 		<p>Both run on Google Cloud Run and deploy automatically from GitHub. <a href="/built">How it’s built</a> has the detail.</p>
