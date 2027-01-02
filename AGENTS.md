@@ -113,6 +113,8 @@ that theme's lessons.
 - The production entry is `server.js`, not `build/`: it lets the doors for other people's software (`/api/v1`,
   `/mcp`, `/oauth/token`, `/oauth/register`) take a POST with a form or no content type, which SvelteKit otherwise
   refuses from another origin. Add a path there only if it reads no cookie.
+  It also logs the start of every post the site refuses (`refused-posts.js`). A new path whose posts carry a secret must
+  be added to `PRIVATE` there.
 - No customer accounts: customers manage a booking through the private `/manage/<token>` link from their email.
   Store only the token's hash, never the token.
 - Google Workspace (Gmail send, Calendar, /admin sign-in) is optional and env-driven; locally it's all off

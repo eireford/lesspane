@@ -72,14 +72,16 @@
 	<p>
 		Your email address, your name if you give it, and your message are sent to the owner by email, so the owner
 		can answer you. They are not saved in the site's database. The log notes that a message was sent, not who wrote
-		it or what it said; if the email cannot be sent, the message itself is written to the log so it isn't lost, and
+		it or what it said, unless the site refuses the form (see below); if the email cannot be sent, the message itself is written to the log so it isn't lost, and
 		the log is kept for about 30 days.
 	</p>
 
 	<h2>Server logs and cookies</h2>
 	<p>
 		Google Cloud keeps standard request logs (IP address, page, time and browser) for about 30 days, read only to
-		fix problems and see misuse. The only cookie is the owner's sign-in. There are no analytics or advertising tags.
+		fix problems and see misuse. If the site refuses something you send, such as a form, a chat message or a call from
+		an app, the start of what was sent (up to 4,000 characters) is logged too, with your IP address, for the same time, to
+		see what attackers try. Sign-in codes and private booking links are left out. The only cookie is the owner's sign-in. There are no analytics or advertising tags.
 	</p>
 
 	<h2>How long it's kept, and deleting your details</h2>
