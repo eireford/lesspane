@@ -148,8 +148,9 @@
 		</li>
 		<li>Email goes out through the business's own Google Workspace; visits go on its Google Calendar.</li>
 		<li>
-			Server logs are kept about 30 days. A customer's details can reach them in two ways: what the customer tells
-			the chat, and an email that fails to send, which is written there whole so it is not lost.
+			Server logs are kept about 30 days. A customer's details can reach them in three ways: what the customer tells
+			the chat, an email that fails to send, which is written there whole so it is not lost, and the start of a form or
+			message the site refuses, which is kept to see what attackers try.
 		</li>
 		<li>A back-office sandbox is deleted {data.sandboxHours} hours after its last use.</li>
 		<li>The page font is loaded from Google Fonts. There are no analytics or advertising tags.</li>

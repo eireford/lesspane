@@ -8,7 +8,7 @@
 // here too: /privacy, /trust, /evals and the notes beside the assistants say so. Change them together.
 //
 // Covered: the chat and the public back-office demo. Not covered: a request refused before it reaches an assistant
-// (too many a minute, another site's page, too long), which is only in Cloud Run's request log.
+// (too many a minute, another site's page, too long), which refused-posts.js logs.
 // The hub's scripts/chat-log.py reads this and the same lines from the other two sites.
 
 export type Exchange = {

@@ -1,5 +1,5 @@
 // The production entry (Dockerfile CMD, `npm start`): SvelteKit's own Node server, plus one adjustment made
-// before it sees a request.
+// before it sees a request, and a log line for each post it refuses (refused-posts.js).
 //
 // SvelteKit refuses a POST from another origin when it is a form or has no content type, before any route or hook
 // runs. That protects every form on the site and stays on. The doors built for other people's software are the
@@ -12,6 +12,8 @@
 // only what is in the request itself (a booking token, a signed code), so a forged request has nothing to ride
 // on. For those paths only, such a request is relabelled with a neutral content type, so it reaches its route,
 // which reads the body itself. `npm run smoke:agent -- --book` against the built server covers the first.
+import { dailyAllowance, watchPost } from './refused-posts.js';
+
 const { server } = await import(new URL('./build/index.js', import.meta.url).href);
 
 /** The paths other people's software posts to. None reads a cookie. */
@@ -43,3 +45,7 @@ server.prependListener('request', (/** @type {import('node:http').IncomingMessag
 	}
 	if (!found) req.rawHeaders.push('content-type', RELABELLED);
 });
+
+// Added last, so it runs first and sees the request as it was sent.
+const allowance = dailyAllowance();
+server.prependListener('request', (/** @type {import('node:http').IncomingMessage} */ req, /** @type {import('node:http').ServerResponse} */ res) => watchPost(req, res, console.log, allowance));
